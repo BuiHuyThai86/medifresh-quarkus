@@ -1,0 +1,226 @@
+{#include layout/admin-base activePage='users'}
+
+{#title}MediFresh Admin - Người dùng{/title}
+
+{#topbarTitle}
+<span>Người dùng</span>
+<span class="badge bg-primary-subtle text-primary rounded-pill fw-semibold">Khách hàng &amp; Quản trị viên</span>
+{/topbarTitle}
+
+{#styles}
+<style>
+        /* HEADER STRIP */
+        .page-header-strip {
+            background: radial-gradient(circle at 20% 20%, rgba(255,255,255,.25) 0%, rgba(255,255,255,0) 60%),
+            linear-gradient(135deg, var(--brand-start) 0%, var(--brand-end) 100%);
+            border-radius: 1rem;
+            box-shadow: 0 1rem 2rem rgba(13,110,253,.3);
+            color:#fff;
+        }
+        .page-header-title {
+            font-weight:600;
+            font-size:1.1rem;
+            color:#fff;
+            line-height:1.3;
+        }
+        .page-header-desc {
+            font-size:.9rem;
+            color:rgba(255,255,255,.9);
+        }
+
+        /* TABLE */
+        .section-head-title {
+            font-size:1rem;
+            font-weight:600;
+            color:#212529;
+        }
+        .section-head-desc {
+            font-size:.8rem;
+            color:#6c757d;
+        }
+        .table thead th {
+            font-size:.75rem;
+            font-weight:600;
+            color:#6c757d;
+            text-transform:uppercase;
+            letter-spacing:.03em;
+            border-top:none;
+            background-color:#fff;
+            white-space:nowrap;
+        }
+        .user-role-badge {
+            font-size:.7rem;
+            font-weight:600;
+            border-radius:.5rem;
+            padding:.25rem .5rem;
+            display:inline-block;
+            line-height:1.2;
+            color:#0d6efd;
+            background:#e7f1ff;
+            border:1px solid #cfe2ff;
+        }
+        .user-status-active {
+            font-size:.7rem;
+            font-weight:600;
+            color:#198754;
+        }
+        .user-status-block {
+            font-size:.7rem;
+            font-weight:600;
+            color:#dc3545;
+        }
+    </style>
+{/styles}
+
+{#content}
+        <section class="container-fluid px-3 px-lg-4 pt-4">
+            <div class="page-header-strip p-4 mb-4">
+                <div class="row g-3 align-items-center text-white">
+                    <div class="col-md-8">
+                        <div class="page-header-title mb-1">
+                            Quản lý người dùng
+                        </div>
+                        <div class="page-header-desc">
+                            Xem danh sách khách hàng và quyền hạn nhân viên.
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        <form action="/admin/users/add" method="get">
+                            <button class="btn btn-light fw-semibold rounded-pill btn-sm">
+                                <i class="bi bi-person-plus me-1"></i>
+                                Thêm nhân viên
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="container-fluid px-3 px-lg-4 mb-5">
+            <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end flex-wrap gap-3 mb-3">
+                <div>
+                    <div class="section-head-title">Danh sách người dùng</div>
+                    <div class="section-head-desc">
+                        Họ tên, số điện thoại, vai trò, ...
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <div class="input-group input-group-sm" style="width:220px;">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="bi bi-search text-muted"></i>
+                        </span>
+                        <input
+                                type="text"
+                                class="form-control border-start-0"
+                                placeholder="Tìm theo tên / số ĐT..."
+                        >
+                    </div>
+
+                    <select class="form-select form-select-sm" style="width:auto;">
+                        <option selected>Tất cả vai trò</option>
+                        <option>Khách hàng</option>
+                        <option>Quản trị</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="table-responsive shadow-sm rounded-4 border bg-white">
+                <table class="table align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th>Username / Email</th>
+                        <th>Họ và tên</th>
+                        <th>Số điện thoại</th>
+                        <th class="text-end">Vai trò</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {#if users.size() > 0}
+                        {#for user in users}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold" style="font-size:.9rem;">{user.username ?: user.email}</div>
+                                </td>
+                                <td>{user.fullName ?: 'Chưa cập nhật'}</td>
+                                <td>{user.phone ?: '--'}</td>
+                                <td class="text-end">
+                                    <span class="user-status-active">{user.role.name ?: 'Khách hàng'}</span>
+                                </td>
+                                <td class="d-flex justify-content-end gap-2">
+                                    <form action="/admin/users/view/{user.id}" method="get">
+                                        <button class="btn btn-sm btn-outline-primary rounded-pill fw-semibold">
+                                            Xem hồ sơ
+                                        </button>
+                                    </form>
+
+                                    <form action="/admin/users/edit/{user.id}" method="get">
+                                        <button class="btn btn-sm btn-outline-warning rounded-pill fw-semibold">
+                                            Sửa hồ sơ
+                                        </button>
+                                    </form>
+
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger rounded-pill fw-semibold"
+                                            onclick="confirmDelete('{user.id}')">
+                                        Xóa hồ sơ
+                                    </button>
+                                </td>
+                            </tr>
+                        {/for}
+                    {#else}
+                        <tr class="text-muted text-center">
+                            <td colspan="5" class="py-5 small">
+                                <div class="mb-2">
+                                    <i class="bi bi-people fs-4"></i>
+                                </div>
+                                <div class="fw-semibold">Chưa có người dùng</div>
+                            </td>
+                        </tr>
+                    {/if}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title text-danger">Xác nhận xóa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                Bạn có chắc chắn muốn xóa hồ sơ này không?<br>
+                <span class="text-muted small">Hành động này không thể hoàn tác.</span>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+
+                <form id="deleteForm" method="post">
+                    <button type="submit" class="btn btn-danger">Xóa</button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>
+{/content}
+
+{#scripts}
+<script>
+    function confirmDelete(userId) {
+        // Gán action động theo id
+        const form = document.getElementById("deleteForm");
+        form.action = "/admin/users/delete/" + userId;
+
+        // Mở modal
+        const modal = new bootstrap.Modal(document.getElementById("deleteModal"));
+        modal.show();
+    }
+</script>
+{/scripts}

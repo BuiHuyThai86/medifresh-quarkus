@@ -1,0 +1,117 @@
+{#include layout/admin-base activePage='products'}
+
+{#title}MediFresh Admin - Chỉnh sửa sản phẩm{/title}
+
+{#topbarTitle}
+<span>Chỉnh sửa Sản phẩm #{product.id}</span>
+{/topbarTitle}
+
+{#styles}
+<style>
+    .form-card { border-radius: 1rem; border: 1px solid rgba(0,0,0,.06); box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.04); }
+    .preview { width: 100px; height: 100px; object-fit: cover; border-radius: .75rem; border: 1px solid #ddd; }
+</style>
+{/styles}
+
+{#content}
+        <div class="container-fluid px-4 pt-4 mb-5">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h5 class="fw-bold mb-0">Cập nhật thông tin: {product.name}</h5>
+                    <small class="text-muted">Mã định danh sản phẩm: #{product.id}</small>
+                </div>
+                <a href="/admin/products" class="btn btn-outline-secondary rounded-pill btn-sm fw-semibold">
+                    <i class="bi bi-arrow-left me-1"></i> Quay lại kho sản phẩm
+                </a>
+            </div>
+
+            <div class="row justify-content-center">
+                <div class="col-lg-10">
+                    <div class="card form-card bg-white p-4">
+                        <form action="/admin/products/save" method="POST" enctype="multipart/form-data">
+                            <input type="hidden" name="id" value="{product.id}">
+
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold">Tên sản phẩm / Thuốc <span class="text-danger">*</span></label>
+                                    <input type="text" name="name" value="{product.name}" class="form-control" required/>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Danh mục sản phẩm</label>
+                                    <select name="categoryId" class="form-select">
+                                        <option value="">-- Chọn danh mục --</option>
+                                        {#for cat in categories}
+                                            <option value="{cat.id}" {#if product.category != null && product.category.id == cat.id}selected{#else if product.categorySlug == cat.slug}selected{/if}>
+                                                {cat.name}
+                                            </option>
+                                        {/for}
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Giá bán (VNĐ) <span class="text-danger">*</span></label>
+                                    <input type="number" name="price" value="{product.price}" class="form-control" min="0" required/>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Số lượng tồn kho <span class="text-danger">*</span></label>
+                                    <input type="number" name="quantity" value="{product.quantity}" class="form-control" min="0" required/>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Hạn sử dụng</label>
+                                    <input type="date" name="expireDate" value="{product.isoExpireDate}" class="form-control" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Ảnh hiện tại</label>
+                                    <div class="d-flex align-items-center gap-3">
+                                        {#if product.image != null && !product.image.isEmpty()}
+                                            <img class="preview" src="/uploads/user/{product.image}" alt="Ảnh sản phẩm"/>
+                                        {#else}
+                                            <div class="text-muted small fst-italic">Chưa có ảnh</div>
+                                        {/if}
+                                        <div class="flex-grow-1">
+                                            <label class="form-label small text-muted mb-1">Tải ảnh mới thay thế</label>
+                                            <input type="file" name="imageFile" accept="image/*" class="form-control form-control-sm"/>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold">Mô tả ngắn <span class="text-danger">*</span></label>
+                                    <textarea name="shortDesc" class="form-control" rows="2" required>{product.shortDesc}</textarea>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold">Mô tả chi tiết <span class="text-danger">*</span></label>
+                                    <textarea name="detailDesc" class="form-control" rows="4" required>{product.detailDesc}</textarea>
+                                </div>
+
+                                <div class="col-12 d-flex gap-4 pt-2">
+                                    <div class="form-check">
+                                        <input type="checkbox" name="isNew" class="form-check-input" id="isNew" value="true" {#if product.isNew}checked{/if}/>
+                                        <label for="isNew" class="form-check-label fw-medium">Sản phẩm mới</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input type="checkbox" name="isHot" class="form-check-input" id="isHot" value="true" {#if product.isHot}checked{/if}/>
+                                        <label for="isHot" class="form-check-label fw-medium">Sản phẩm nổi bật (Hot)</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center border-top pt-4 mt-4">
+                                <a href="/admin/products" class="btn btn-outline-secondary rounded-pill px-4">
+                                    <i class="bi bi-x-lg me-1"></i> Hủy bỏ
+                                </a>
+                                <button type="submit" class="btn btn-primary rounded-pill fw-semibold px-4 shadow-sm">
+                                    <i class="bi bi-check-lg me-1"></i> Cập nhật sản phẩm
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+{/content}

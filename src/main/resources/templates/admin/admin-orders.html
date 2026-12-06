@@ -1,0 +1,577 @@
+﻿{#include layout/admin-base activePage='orders'}
+
+{#title}MediFresh Admin - Đơn hàng{/title}
+
+{#topbarTitle}
+<span>Quản lý đơn hàng</span>
+<span class="badge bg-primary-subtle text-primary rounded-pill fw-semibold">Tổng: {totalOrders ?: 0} đơn</span>
+{/topbarTitle}
+
+{#styles}
+<style>
+        /* HEADER STRIP */
+        .page-header-strip {
+            background: radial-gradient(circle at 20% 20%, rgba(255,255,255,.25) 0%, rgba(255,255,255,0) 60%),
+            linear-gradient(135deg, var(--brand-start) 0%, var(--brand-end) 100%);
+            border-radius: 1rem;
+            box-shadow: 0 1rem 2rem rgba(13,110,253,.3);
+            color:#fff;
+        }
+        .page-header-title {
+            font-weight:600;
+            font-size:1.1rem;
+            color:#fff;
+            line-height:1.3;
+        }
+        .page-header-desc {
+            font-size:.9rem;
+            color:rgba(255,255,255,.9);
+        }
+
+        /* STATS CARDS */
+        .stats-card {
+            background: #fff;
+            border-radius: 1rem;
+            padding: 1.25rem;
+            box-shadow: 0 .5rem 1rem rgba(0,0,0,.05);
+            border: 1px solid rgba(0,0,0,.05);
+        }
+        .stats-icon {
+            width: 3rem;
+            height: 3rem;
+            border-radius: .75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        .stats-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        .stats-label {
+            font-size: .85rem;
+            color: #6c757d;
+        }
+        .stats-pending .stats-icon { background: #fff3cd; color: #856404; }
+        .stats-processing .stats-icon { background: #cfe2ff; color: #084298; }
+        .stats-completed .stats-icon { background: #d1e7dd; color: #0f5132; }
+        .stats-cancelled .stats-icon { background: #f8d7da; color: #842029; }
+
+        /* TABLE */
+        .section-head-title {
+            font-size:1rem;
+            font-weight:600;
+            color:#212529;
+        }
+        .section-head-desc {
+            font-size:.8rem;
+            color:#6c757d;
+        }
+        .table thead th {
+            font-size:.75rem;
+            font-weight:600;
+            color:#6c757d;
+            text-transform:uppercase;
+            letter-spacing:.03em;
+            border-top:none;
+            background-color:#fff;
+            white-space:nowrap;
+        }
+        .order-status-badge {
+            font-size:.7rem;
+            font-weight:600;
+            border-radius:.5rem;
+            padding:.25rem .5rem;
+            display:inline-block;
+            line-height:1.2;
+        }
+        .order-status-pending {
+            background:#fff3cd;
+            color:#856404;
+            border:1px solid #ffeeba;
+        }
+        .order-status-processing {
+            background:#cfe2ff;
+            color:#084298;
+            border:1px solid #9ec5fe;
+        }
+        .order-status-completed {
+            background:#d1e7dd;
+            color:#0f5132;
+            border:1px solid #badbcc;
+        }
+        .order-status-cancelled {
+            background:#f8d7da;
+            color:#842029;
+            border:1px solid #f5c2c7;
+        }
+
+        /* ACTION BUTTONS */
+        .btn-action {
+            padding: .25rem .5rem;
+            font-size: .8rem;
+            border-radius: .5rem;
+            transition: all 0.2s;
+        }
+        .btn-detail {
+            background: #e7f1ff;
+            color: #0d6efd;
+            border: 1px solid #cfe2ff;
+        }
+        .btn-edit {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+        .btn-delete {
+            background: #f8d7da;
+            color: #842029;
+            border: 1px solid #f5c2c7;
+        }
+        .btn-detail:hover {
+            background: #d1e3ff;
+            transform: translateY(-1px);
+        }
+        .btn-edit:hover {
+            background: #ffeaa7;
+            transform: translateY(-1px);
+        }
+        .btn-delete:hover {
+            background: #f1c0c3;
+            transform: translateY(-1px);
+        }
+
+        /* MODAL */
+        .modal-status-select .form-select {
+            border-radius: .75rem;
+            padding: .75rem;
+            font-weight: 500;
+        }
+
+        /* PAGINATION */
+        .pagination .page-link {
+            border-radius: .5rem;
+            margin: 0 .1rem;
+            font-size: .85rem;
+        }
+    </style>
+{/styles}
+
+{#content}
+        <section class="container-fluid px-3 px-lg-4 pt-4">
+            <div class="page-header-strip p-4 mb-4">
+                <div class="row g-3 align-items-center text-white">
+                    <div class="col-md-8">
+                        <div class="page-header-title mb-1">Quản lý đơn hàng</div>
+                        <div class="page-header-desc">Kiểm tra trạng thái thanh toán và giao hàng.</div>
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        <button class="btn btn-light fw-semibold rounded-pill btn-sm" onclick="window.location.reload()">
+                            <i class="bi bi-arrow-repeat me-1"></i>Làm mới
+                        </button>
+                        <button class="btn btn-success fw-semibold rounded-pill btn-sm" data-bs-toggle="modal" data-bs-target="#createOrderModal">
+                            <i class="bi bi-plus-circle me-1"></i>Tạo đơn mới
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="container-fluid px-3 px-lg-4 mb-4">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="stats-card stats-pending">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="stats-icon">
+                                <i class="bi bi-clock"></i>
+                            </div>
+                            <div>
+                                <div class="stats-number">{pendingCount ?: 0}</div>
+                                <div class="stats-label">Chờ xử lý</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card stats-processing">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="stats-icon">
+                                <i class="bi bi-gear"></i>
+                            </div>
+                            <div>
+                                <div class="stats-number">{processingCount ?: 0}</div>
+                                <div class="stats-label">Đang xử lý</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card stats-completed">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="stats-icon">
+                                <i class="bi bi-check-circle"></i>
+                            </div>
+                            <div>
+                                <div class="stats-number">{completedCount ?: 0}</div>
+                                <div class="stats-label">Hoàn thành</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card stats-cancelled">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="stats-icon">
+                                <i class="bi bi-x-circle"></i>
+                            </div>
+                            <div>
+                                <div class="stats-number">{cancelledCount ?: 0}</div>
+                                <div class="stats-label">Đã hủy</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="container-fluid px-3 px-lg-4 mb-5">
+            <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end flex-wrap gap-3 mb-3">
+                <div>
+                    <div class="section-head-title">Danh sách đơn hàng</div>
+                    <div class="section-head-desc">Theo dõi mã đơn, khách hàng, tổng tiền, trạng thái</div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <form method="get" class="d-flex gap-2">
+                        <div class="input-group input-group-sm" style="width:220px;">
+                            <span class="input-group-text bg-white border-end-0">
+                                <i class="bi bi-search text-muted"></i>
+                            </span>
+                            <input type="text" name="search" class="form-control border-start-0" placeholder="Mã đơn, tên khách, số ĐT..." value="{searchParam ?: ''}">
+                        </div>
+                        <select name="status" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="PENDING" {#if statusParam == 'PENDING'}selected{/if}>Chờ xử lý</option>
+                            <option value="PROCESSING" {#if statusParam == 'PROCESSING'}selected{/if}>Đang xử lý</option>
+                            <option value="COMPLETED" {#if statusParam == 'COMPLETED'}selected{/if}>Hoàn thành</option>
+                            <option value="CANCELLED" {#if statusParam == 'CANCELLED'}selected{/if}>Đã hủy</option>
+                        </select>
+                    </form>
+                </div>
+            </div>
+
+            <div class="table-responsive shadow-sm rounded-4 border bg-white">
+                <table class="table align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Ngày đặt</th>
+                        <th class="text-end">Số lượng</th>
+                        <th class="text-end">Tổng tiền</th>
+                        <th class="text-end">Trạng thái</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {#if orders && !orders.isEmpty()}
+                        {#for order in orders}
+                            <tr>
+                                <td>
+                                    <span class="fw-semibold">#{order.id}</span>
+                                </td>
+                                <td>
+                                    {#if order.user}
+                                        <div class="fw-medium">{order.user.fullName}</div>
+                                        <div class="small text-muted">{order.user.phone}</div>
+                                    {#else}
+                                        <span class="text-muted">Khách vãng lai</span>
+                                    {/if}
+                                </td>
+                                <td>
+                                    {#if order.createdDate}
+                                        <div>{order.createdDate.format('dd/MM/yyyy HH:mm')}</div>
+                                    {#else}
+                                        <span class="text-muted">Chưa có ngày</span>
+                                    {/if}
+                                </td>
+                                <td class="text-end">
+                                    {#if order.totalProduct && order.totalProduct > 0}
+                                        {order.totalProduct} sp
+                                    {#else}
+                                        <span class="text-muted">0 sp</span>
+                                    {/if}
+                                </td>
+                                <td class="text-end fw-semibold">
+                                    {#if order.totalPrice && order.totalPrice > 0}
+                                        {order.formattedTotal}₫
+                                    {#else}
+                                        <span class="text-muted">0₫</span>
+                                    {/if}
+                                </td>
+                                <td class="text-end">
+                                    {#if order.status == 'PENDING'}
+                                        <span class="order-status-badge order-status-pending">Chờ xử lý</span>
+                                    {#else if order.status == 'PROCESSING'}
+                                        <span class="order-status-badge order-status-processing">Đang xử lý</span>
+                                    {#else if order.status == 'COMPLETED'}
+                                        <span class="order-status-badge order-status-completed">Hoàn thành</span>
+                                    {#else if order.status == 'CANCELLED'}
+                                        <span class="order-status-badge order-status-cancelled">Đã hủy</span>
+                                    {#else}
+                                        <span class="order-status-badge">{order.status}</span>
+                                    {/if}
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex gap-1 justify-content-end">
+                                        <a href="/admin/orders/{order.id}" class="btn btn-action btn-detail" title="Xem chi tiết đơn hàng">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+
+                                        {#if order.status != 'COMPLETED' && order.status != 'CANCELLED'}
+                                            <button type="button" class="btn btn-action btn-info"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#statusModal{order.id}"
+                                                    title="Cập nhật trạng thái">
+                                                <i class="bi bi-arrow-repeat"></i>
+                                            </button>
+
+                                            <button type="button" class="btn btn-action btn-delete"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#cancelModal{order.id}"
+                                                    title="Hủy đơn hàng">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        {/if}
+                                    </div>
+                                </td>
+                            </tr>
+                        {/for}
+                    {#else}
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <div class="mb-3">
+                                    <i class="bi bi-receipt fs-1 text-muted"></i>
+                                </div>
+                                <h6 class="text-muted mb-2">Không có đơn hàng nào</h6>
+                                <p class="text-muted small mb-0">
+                                    {#if searchParam}
+                                        Không tìm thấy đơn hàng phù hợp với từ khóa: "<strong>{searchParam}</strong>"
+                                    {/if}
+                                    {#if statusParam}
+                                        Không có đơn hàng nào với trạng thái: <strong>{statusParam}</strong>
+                                    {/if}
+                                    {#if !searchParam && !statusParam}
+                                        Chưa có đơn hàng nào trong hệ thống.
+                                    {/if}
+                                </p>
+                                <button class="btn btn-sm btn-outline-primary mt-3" onclick="window.location.href='/admin/orders'">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                    Xem tất cả đơn hàng
+                                </button>
+                            </td>
+                        </tr>
+                    {/if}
+                    </tbody>
+                </table>
+
+                {#if orders && !orders.isEmpty()}
+                    <div class="d-flex justify-content-between align-items-center p-3 border-top">
+                        <div class="text-muted small">
+                            Hiển thị <strong>{startItem} - {endItem}</strong> trong tổng số <strong>{totalOrders}</strong> đơn hàng
+                        </div>
+                        <nav aria-label="Phân trang">
+                            <ul class="pagination pagination-sm mb-0">
+                                <li class="page-item {#if !hasPrev}disabled{/if}">
+                                    <a class="page-link" href="/admin/orders?page={prevPage}&status={statusParam}&search={searchParam}"><i class="bi bi-chevron-left"></i> Trước</a>
+                                </li>
+                                {#for pNum in pageNumbers}
+                                    <li class="page-item {#if pNum == currentPage}active{/if}">
+                                        <a class="page-link" href="/admin/orders?page={pNum}&status={statusParam}&search={searchParam}">{pNum}</a>
+                                    </li>
+                                {/for}
+                                <li class="page-item {#if !hasNext}disabled{/if}">
+                                    <a class="page-link" href="/admin/orders?page={nextPage}&status={statusParam}&search={searchParam}">Sau <i class="bi bi-chevron-right"></i></a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                {/if}
+            </div>
+        </section>
+
+        {#if orders && !orders.isEmpty()}
+            {#for order in orders}
+                <div class="modal fade" id="statusModal{order.id}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Cập nhật trạng thái đơn hàng</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form action="/admin/orders/{order.id}/status" method="post">
+                                <input type="hidden" name="orderId" value="{order.id}">
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Trạng thái hiện tại:</label>
+                                        <div class="alert alert-info py-2 fw-semibold">
+                                            {#if order.status == 'PENDING'}<i class="bi bi-clock-history me-1"></i> Chờ xử lý
+                                            {#else if order.status == 'PROCESSING'}<i class="bi bi-arrow-repeat me-1"></i> Đang xử lý
+                                            {#else if order.status == 'COMPLETED'}<i class="bi bi-check-circle-fill me-1 text-success"></i> Hoàn thành
+                                            {#else if order.status == 'CANCELLED'}<i class="bi bi-x-circle-fill me-1 text-danger"></i> Đã hủy
+                                            {#else}{order.status}
+                                            {/if}
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label fw-semibold">Chọn trạng thái mới:</label>
+                                        <select name="status" class="form-select" required>
+                                            {#if order.status == 'PENDING'}
+                                                <option value="PROCESSING" selected>Đang xử lý</option>
+                                                <option value="COMPLETED">Hoàn thành</option>
+                                                <option value="CANCELLED">Đã hủy</option>
+                                            {#else if order.status == 'PROCESSING'}
+                                                <option value="COMPLETED" selected>Hoàn thành</option>
+                                                <option value="CANCELLED">Đã hủy</option>
+                                            {#else}
+                                                <option value="COMPLETED">Hoàn thành</option>
+                                                <option value="CANCELLED">Đã hủy</option>
+                                            {/if}
+                                        </select>
+                                    </div>
+                                    <div class="alert alert-warning small">
+                                        <i class="bi bi-info-circle me-1"></i>
+                                        Thao tác này sẽ thay đổi trạng thái đơn hàng #{order.id}
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                                    <button type="submit" class="btn btn-primary">Cập nhật</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal fade" id="cancelModal{order.id}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Xác nhận hủy đơn hàng</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="text-center mb-3">
+                                    <i class="bi bi-exclamation-triangle text-warning fs-1"></i>
+                                </div>
+                                <p class="text-center">
+                                    Bạn có chắc muốn hủy đơn hàng <strong>#{order.id}</strong> không?
+                                </p>
+                                <div class="alert alert-warning small">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    Thao tác này không thể hoàn tác. Đơn hàng sẽ được đánh dấu là "Đã hủy".
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                    <i class="bi bi-x me-1"></i>Hủy bỏ
+                                </button>
+                                <form action="/admin/orders/{order.id}/delete" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-danger">
+                                        <i class="bi bi-check me-1"></i>Xác nhận hủy
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {/for}
+        {/if}
+
+<div class="modal fade" id="createOrderModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Tạo đơn hàng mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="/admin/orders/create" method="post">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Khách hàng</label>
+                        <select name="userId" class="form-select" required>
+                            <option value="">Chọn khách hàng...</option>
+                            {#if users}
+                                {#for u in users}
+                                    <option value="{u.id}">{u.fullName} - {u.phone}</option>
+                                {/for}
+                            {/if}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Trạng thái</label>
+                        <select name="status" class="form-select" required>
+                            <option value="PENDING">Chờ xử lý</option>
+                            <option value="PROCESSING">Đang xử lý</option>
+                            <option value="COMPLETED">Hoàn thành</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Ghi chú</label>
+                        <textarea name="note" class="form-control" rows="3" placeholder="Nhập ghi chú..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary">Tạo đơn</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{/content}
+
+{#scripts}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+
+        if (urlParams.has('updated')) showNotification('Cập nhật thành công!', 'success');
+        if (urlParams.has('created')) showNotification('Tạo đơn hàng thành công!', 'success');
+        if (urlParams.has('deleted')) showNotification('Đã hủy đơn hàng!', 'success');
+        if (urlParams.has('status_updated')) showNotification('Cập nhật trạng thái thành công!', 'success');
+        if (urlParams.has('error')) showNotification('Có lỗi xảy ra: ' + urlParams.get('error'), 'danger');
+    });
+
+    function showNotification(message, type) {
+        const alert = document.createElement('div');
+        alert.className = 'alert alert-' + type + ' position-fixed top-0 end-0 m-3 shadow';
+        alert.style.zIndex = '1050';
+
+        const iconClass = type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-circle-fill';
+        alert.innerHTML =
+            '<div class="d-flex align-items-center px-2 py-1">' +
+            '<i class="bi ' + iconClass + ' me-2 fs-5"></i>' +
+            '<span>' + message + '</span>' +
+            '</div>';
+
+        document.body.appendChild(alert);
+        setTimeout(() => { alert.remove(); }, 3000);
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const error = urlParams.get('error');
+
+        if (error) {
+            const orderId = urlParams.get('orderId');
+            if (orderId) {
+                const modal = new bootstrap.Modal(document.getElementById('statusModal' + orderId));
+                modal.show();
+            }
+        }
+    });
+</script>
+{/scripts}

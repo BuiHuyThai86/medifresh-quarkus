@@ -1,0 +1,185 @@
+{#include layout/client-base}
+
+{#title}MediFresh - Giỏ hàng của bạn{/title}
+
+{#styles}
+<link rel="stylesheet" href="/client/css/cart.css">
+{/styles}
+
+{#content}
+<section class="container mt-4">
+    <div class="hero-banner-box py-4 px-4 px-md-5">
+        <div class="row g-4 align-items-center">
+            <div class="col-md-8 text-white">
+                <div class="hero-pill-badge mb-2">
+                    <i class="bi bi-bag-check-fill"></i>
+                    Đơn hàng chính hãng được kiểm duyệt bởi Dược sĩ
+                </div>
+                <h1 class="hero-banner-title mb-2 fs-2">Giỏ hàng của bạn</h1>
+                <p class="mb-0 text-white-50">
+                    Kiểm tra lại sản phẩm, số lượng và tổng tiền trước khi tiến hành thanh toán. Miễn phí giao hàng hỏa tốc trong 2 giờ cho đơn từ 300.000₫.
+                </p>
+            </div>
+            <div class="col-md-4 text-white text-md-end d-none d-md-block">
+                <div class="d-inline-flex flex-column align-items-end text-white-50 small">
+                    <div class="mb-1"><i class="bi bi-shield-lock-fill text-warning me-1"></i> Thanh toán bảo mật SSL</div>
+                    <div><i class="bi bi-truck text-info me-1"></i> Giao nhanh trong 2 giờ</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container my-4 mb-5">
+    <div class="bg-white rounded-4 border p-3 p-md-4 shadow-sm">
+        <div class="row g-4">
+            <div class="col-lg-8">
+                {#if cartProducts.isEmpty}
+                    <div id="cart-empty" class="empty-state-box">
+                        <div class="empty-state-icon"><i class="bi bi-bag-x"></i></div>
+                        <h5 class="fw-bold fs-4 text-dark mb-2">Giỏ hàng của bạn đang trống</h5>
+                        <p class="text-muted small mb-4" style="max-width: 420px; margin: 0 auto;">
+                            Bạn chưa chọn sản phẩm nào vào giỏ. Hãy khám phá ngay danh mục các loại thuốc và vitamin chính hãng tại MediFresh nhé.
+                        </p>
+                        <a href="/category" class="btn btn-primary rounded-pill fw-semibold px-4 py-2 shadow-sm">
+                            <i class="bi bi-grid-fill me-1"></i> Mua sắm ngay
+                        </a>
+                    </div>
+                {/if}
+
+                {#if !cartProducts.isEmpty}
+                    <div id="cart-has-items">
+                        <div class="table-responsive">
+                            <table class="table align-middle">
+                                <thead class="table-light">
+                                <tr>
+                                    <th class="text-nowrap ps-3">Sản phẩm</th>
+                                    <th class="text-nowrap text-end">Đơn giá</th>
+                                    <th class="text-nowrap text-center">Số lượng</th>
+                                    <th class="text-nowrap text-end">Thành tiền</th>
+                                    <th class="text-end pe-3"></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {#each cartProducts}
+                                    <tr>
+                                        <td class="ps-3">
+                                            <div class="d-flex align-items-center gap-3">
+                                                <div class="rounded border p-1 bg-white flex-shrink-0" style="width: 68px; height: 68px;">
+                                                    <img src="/uploads/user/{it.product.image}"
+                                                         alt="{it.product.name}"
+                                                         class="w-100 h-100"
+                                                         style="object-fit: contain;"
+                                                         onerror="this.src='https://via.placeholder.com/68?text=No+Image'">
+                                                </div>
+                                                <div>
+                                                    <a href="/product/{it.product.id}" class="fw-semibold text-dark text-decoration-none text-truncate d-block" style="max-width: 280px;" title="{it.product.name}">
+                                                        {it.product.name}
+                                                    </a>
+                                                    <div class="text-muted small">Mã SP: #{it.product.id} • Đơn vị: Hộp</div>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        <td class="text-end fw-semibold text-secondary">
+                                            {it.product.formattedPrice ?: it.product.price}₫
+                                        </td>
+
+                                        <td class="text-center align-middle">
+                                            <form action="/cart/update" method="post" class="d-inline-block">
+                                                <input type="hidden" name="id" value="{it.product.id}" />
+                                                <input type="number"
+                                                       name="quantity"
+                                                       value="{it.quantity}"
+                                                       min="1"
+                                                       class="form-control text-center fw-bold rounded-pill shadow-none mx-auto"
+                                                       style="width: 75px;"
+                                                       onchange="this.form.submit()" />
+                                            </form>
+                                        </td>
+
+                                        <td class="text-end text-danger fw-bold fs-6">
+                                            {it.formattedLineTotal}₫
+                                        </td>
+
+                                        <td class="text-end pe-3">
+                                            <form action="/cart/cancel" method="post" class="m-0">
+                                                <input type="hidden" name="id" value="{it.product.id}"/>
+                                                <button type="submit" class="btn btn-link text-danger p-0" title="Xóa sản phẩm này">
+                                                    <i class="bi bi-trash3-fill fs-5"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {/each}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center pt-3 border-top gap-3">
+                            <form action="/cart/clear" method="post" class="m-0">
+                                <button class="btn btn-outline-danger btn-sm rounded-pill fw-semibold px-3" onclick="return confirm('Bạn có chắc muốn làm trống toàn bộ giỏ hàng?')">
+                                    <i class="bi bi-trash3 me-1"></i> Xóa toàn bộ giỏ
+                                </button>
+                            </form>
+
+                            <a href="/category" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold px-4">
+                                <i class="bi bi-arrow-left-circle me-1"></i> Tiếp tục chọn mua thêm thuốc
+                            </a>
+                        </div>
+                    </div>
+                {/if}
+            </div>
+
+            <div class="col-lg-4">
+                <div class="bg-light rounded-4 p-4 border">
+                    <h5 class="fw-bold text-dark mb-3">Tóm tắt đơn hàng</h5>
+
+                    <div class="d-flex justify-content-between mb-2 small text-secondary">
+                        <span>Tạm tính tiền thuốc:</span>
+                        <span id="subtotal-amount" class="fw-semibold text-dark">{formattedSubtotal ?: '0'}₫</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2 small text-secondary">
+                        <span>Phí vận chuyển dự kiến:</span>
+                        <span id="shipping-amount" class="text-dark fw-semibold">29,000₫</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-3 small text-secondary">
+                        <span>Ưu đãi giảm giá:</span>
+                        <span id="discount-amount" class="text-success fw-semibold">-0₫</span>
+                    </div>
+
+                    <hr class="my-3">
+
+                    <div class="d-flex justify-content-between align-items-baseline mb-3">
+                        <span class="fw-bold fs-6 text-dark">Tổng thanh toán:</span>
+                        <span id="cart-total" class="text-danger fw-bolder fs-4">{formattedFinalTotal ?: '0'}₫</span>
+                    </div>
+
+                    <div class="alert alert-info border-0 rounded-3 p-2.5 small mb-3">
+                        <i class="bi bi-info-circle-fill me-1 text-primary"></i>
+                        Dược sĩ MediFresh sẽ gọi điện thoại xác nhận đơn hàng và tư vấn liều dùng trước khi giao.
+                    </div>
+
+                    {#if !cartProducts.isEmpty}
+                        <a href="/checkout" class="btn btn-primary w-100 btn-lg rounded-pill fw-bold shadow-sm py-2.5 mb-3">
+                            <i class="bi bi-credit-card me-1"></i> Tiến hành thanh toán
+                        </a>
+                    {#else}
+                        <button type="button" class="btn btn-secondary w-100 btn-lg rounded-pill fw-bold py-2.5 mb-3" disabled>
+                            <i class="bi bi-credit-card me-1"></i> Giỏ hàng trống
+                        </button>
+                    {/if}
+
+                    <div class="text-center small text-muted" style="font-size: 0.78rem;">
+                        Bằng việc tiếp tục, bạn đồng ý với
+                        <a href="/category" class="text-decoration-none">Điều khoản dịch vụ</a> &amp;
+                        <a href="/profile" class="text-decoration-none">Chính sách bảo mật</a> của MediFresh.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{/content}

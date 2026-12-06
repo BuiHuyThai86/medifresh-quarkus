@@ -1,0 +1,271 @@
+{#include layout/admin-base activePage='dashboard'}
+
+{#title}MediFresh Admin - Bảng điều khiển{/title}
+
+{#topbarTitle}
+<span>Tổng quan Dashboard</span>
+<span class="badge bg-primary-subtle text-primary rounded-pill fw-semibold">Quản trị viên</span>
+{/topbarTitle}
+
+{#styles}
+<style>
+        .kpi-card-clickable {
+            cursor: pointer;
+            transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+        }
+        .kpi-card-clickable:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 1rem 2rem rgba(13,110,253,.12);
+            border-color: rgba(13,110,253,.3);
+        }
+        .kpi-card {
+            background: #fff;
+            border-radius: 1rem;
+            padding: 1.25rem 1.5rem;
+            border: 1px solid rgba(0,0,0,.05);
+            box-shadow: 0 .75rem 1.5rem rgba(0,0,0,.04);
+            height: 100%;
+        }
+        .kpi-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: .75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            color: #fff;
+        }
+        .kpi-label { font-size: .8rem; color: #6c757d; font-weight: 500; }
+        .kpi-value { font-size: 1.5rem; font-weight: 700; line-height: 1.2; color: #212529; }
+        .kpi-note { font-size: .75rem; color: #6c757d; }
+
+        .admin-hero {
+            background: radial-gradient(circle at 20% 20%, rgba(255,255,255,.25) 0%, rgba(255,255,255,0) 60%),
+            linear-gradient(135deg, var(--brand-start) 0%, var(--brand-end) 100%);
+            border-radius: 1.25rem;
+            box-shadow: 0 1rem 2rem rgba(13,110,253,.3);
+        }
+        .hero-title { font-size: 1.3rem; font-weight: 600; line-height: 1.3; }
+        .hero-desc { font-size: .85rem; color: rgba(255,255,255,.9); }
+
+        .section-head-title { font-size: 1rem; font-weight: 600; color: #212529; }
+        .section-head-desc { font-size: .8rem; color: #6c757d; }
+        .table thead th { font-size: .75rem; font-weight: 600; color: #6c757d; text-transform: uppercase; letter-spacing: .03em; border-top: none; background-color: #fff; white-space: nowrap; }
+    </style>
+{/styles}
+
+{#content}
+        <!-- HERO BANNER -->
+        <section class="container-fluid px-3 px-lg-4 pt-4">
+            <div class="admin-hero p-4 mb-4">
+                <div class="row g-3 align-items-center">
+                    <div class="col-lg-8 text-white">
+                        <div class="hero-title mb-2">Tổng quan hoạt động hôm nay</div>
+                        <div class="hero-desc">Xem nhanh doanh thu, đơn hàng, tồn kho và người dùng mới.</div>
+                    </div>
+                    <div class="col-lg-4 text-white small opacity-75">
+                        <i class="bi bi-shield-check me-1"></i> Tối ưu tồn kho, đảm bảo thuốc chính hãng, theo dõi hạn dùng.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- KPI CARDS -->
+        <section class="container-fluid px-3 px-lg-4 mb-4">
+            <div class="row g-3">
+                <div class="col-6 col-xl-3">
+                    <a href="/admin/revenue" class="text-decoration-none d-block h-100">
+                        <div class="kpi-card kpi-card-clickable">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="kpi-label mb-1">Doanh thu hoàn thành</div>
+                                    <div class="kpi-value text-success">{formattedRevenue}₫</div>
+                                </div>
+                                <div class="kpi-icon bg-success"><i class="bi bi-cash-stack"></i></div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <span class="kpi-note">Tổng từ các đơn đã giao</span>
+                                <span class="text-primary small fw-semibold" style="font-size: .75rem;">Nhấn để xem chi tiết &rarr;</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-6 col-xl-3">
+                    <div class="kpi-card">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="kpi-label mb-1">Đơn chờ xử lý</div>
+                                <div class="kpi-value text-primary">{totalOrders ?: 0}</div>
+                            </div>
+                            <div class="kpi-icon bg-primary"><i class="bi bi-clock-history"></i></div>
+                        </div>
+                        <div class="kpi-note mt-2">Cần xác nhận / đóng gói</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-xl-3">
+                    <div class="kpi-card">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="kpi-label mb-1">Sản phẩm sắp hết hạn</div>
+                                <div class="kpi-value text-danger">{expiringSoon ?: 0}</div>
+                            </div>
+                            <div class="kpi-icon bg-danger text-white"><i class="bi bi-exclamation-triangle"></i></div>
+                        </div>
+                        <div class="kpi-note mt-2">Trong vòng 30 ngày tới</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-xl-3">
+                    <div class="kpi-card">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="kpi-label mb-1">Người dùng hệ thống</div>
+                                <div class="kpi-value text-info">{newUsers ?: 0}</div>
+                            </div>
+                            <div class="kpi-icon bg-info text-white"><i class="bi bi-person-plus"></i></div>
+                        </div>
+                        <div class="kpi-note mt-2">Tài khoản thành viên</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TABLES: ĐƠN HÀNG GẦN ĐÂY & TỒN KHO CẢNH BÁO -->
+        <section class="container-fluid px-3 px-lg-4 mb-5">
+            <div class="row g-4">
+                <!-- 1. ĐƠN HÀNG GẦN ĐÂY -->
+                <div class="col-lg-6">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="section-head-title">Đơn hàng gần đây</div>
+                            <div class="section-head-desc">3 đơn mới nhất</div>
+                        </div>
+                        <a class="btn btn-sm btn-outline-primary rounded-pill fw-semibold" href="/admin/orders">Xem tất cả</a>
+                    </div>
+
+                    <div class="table-responsive shadow-sm rounded-4 border bg-white">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                            <tr>
+                                <th>Mã đơn</th>
+                                <th>Khách hàng</th>
+                                <th class="text-end">Trạng thái / Chi tiết</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {#if recentOrders && !recentOrders.isEmpty}
+                                {#for o in recentOrders}
+                                    <tr>
+                                        <td>
+                                            <a href="/admin/orders/{o.id}" class="fw-bold text-primary text-decoration-none">#{o.id}</a>
+                                            <div class="text-muted" style="font-size: 0.75rem;">
+                                                {o.createdDate ? o.createdDate.toString().substring(0, 10) : ''}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold text-truncate" style="max-width: 140px;">
+                                                {o.customerName ?: o.user.fullName ?: o.user.username ?: 'Khách hàng'}
+                                            </div>
+                                            <div class="text-muted" style="font-size: 0.75rem;">
+                                                {o.customerPhone ?: o.user.phone ?: o.getFormattedTotal() + '₫'}
+                                            </div>
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="d-flex align-items-center justify-content-end gap-2">
+                                                {#if o.status == 'PENDING'}
+                                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle">Chờ xử lý</span>
+                                                {#else if o.status == 'PROCESSING'}
+                                                    <span class="badge bg-info-subtle text-info border border-info-subtle">Đang giao</span>
+                                                {#else if o.status == 'COMPLETED'}
+                                                    <span class="badge bg-success-subtle text-success border border-success-subtle">Hoàn thành</span>
+                                                {#else if o.status == 'CANCELLED'}
+                                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Đã hủy</span>
+                                                {#else}
+                                                    <span class="badge bg-secondary-subtle text-secondary">{o.status}</span>
+                                                {/if}
+                                                <a href="/admin/orders/{o.id}" class="btn btn-sm btn-outline-primary rounded-circle" title="Xem chi tiết" style="width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center;">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {/for}
+                            {#else}
+                                <tr class="text-muted text-center">
+                                    <td colspan="3" class="py-4 small">Chưa có dữ liệu đơn hàng</td>
+                                </tr>
+                            {/if}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 2. TỒN KHO CẢNH BÁO -->
+                <div class="col-lg-6">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="section-head-title">Tồn kho cảnh báo</div>
+                            <div class="section-head-desc">Sắp hết hoặc sắp hết hạn</div>
+                        </div>
+                        <a class="btn btn-sm btn-outline-primary rounded-pill fw-semibold" href="/admin/products">Xem kho</a>
+                    </div>
+
+                    <div class="table-responsive shadow-sm rounded-4 border bg-white">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                            <tr><th>Sản phẩm</th><th class="text-center">Tồn kho</th><th class="text-end">Hạn dùng</th></tr>
+                            </thead>
+                            <tbody>
+                            {#if alertProducts && !alertProducts.isEmpty}
+                                {#for p in alertProducts}
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <img src="/uploads/user/{p.image}" style="width: 32px; height: 32px; object-fit: cover;" class="rounded border" onerror="this.src='https://via.placeholder.com/32'">
+                                                <div>
+                                                    <div class="fw-semibold text-truncate" style="max-width: 150px;">{p.name}</div>
+                                                    <div style="font-size: 0.75rem;">
+                                                        {#if p.quantity <= 10}
+                                                            <span class="text-danger fw-bold me-1">Sắp hết hàng</span>
+                                                        {#else}
+                                                            <span class="text-danger fw-bold">Sắp hết hạn</span>
+                                                        {/if}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-center">
+                                            {#if p.quantity <= 10}
+                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle">{p.quantity}</span>
+                                            {#else}
+                                                <span class="text-dark fw-semibold">{p.quantity}</span>
+                                            {/if}
+                                        </td>
+                                        <td class="text-end">
+                                            {#if p.expireDate}
+                                                <span class="text-dark fw-bold">{p.expireDate.toString().substring(0, 10)}</span>
+                                            {#else}
+                                                <span class="text-muted">--</span>
+                                            {/if}
+                                        </td>
+                                    </tr>
+                                {/for}
+                            {#else}
+                                <tr class="text-muted text-center">
+                                    <td colspan="3" class="py-4 small">
+                                        <i class="bi bi-check-circle text-success fs-5 d-block mb-1"></i>
+                                        Không có sản phẩm nào sắp hết hoặc sắp hết hạn.
+                                    </td>
+                                </tr>
+                            {/if}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+{/content}

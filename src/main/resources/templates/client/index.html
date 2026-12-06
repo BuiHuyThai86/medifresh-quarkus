@@ -1,0 +1,226 @@
+{#include layout/client-base}
+
+{#title}MediFresh - Nhà thuốc online chính hãng{/title}
+
+{#styles}
+<link rel="stylesheet" href="/client/css/index.css?v=2">
+{/styles}
+
+{#content}
+<!-- BANNER HERO -->
+<section class="container mt-4">
+    <div class="hero-banner-box">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7 text-white">
+                <div class="hero-pill-badge mb-3">
+                    <i class="bi bi-shield-check"></i>
+                    Thuốc chính hãng 100% - Đội ngũ dược sĩ tư vấn tận tâm
+                </div>
+
+                <h1 class="hero-banner-title mb-3">
+                    Mua thuốc online an toàn,<br/>
+                    <span class="text-warning">giao nhanh trong 2h</span>
+                </h1>
+
+                <p class="mb-4 text-white-50 fs-6 pe-lg-4" style="line-height: 1.6;">
+                    Tiết kiệm thời gian, bảo vệ sức khỏe cả gia đình. Hơn 5.000 sản phẩm thuốc hạ sốt, vitamin, khoáng chất, thực phẩm chức năng và vật tư y tế luôn sẵn sàng.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="/category" class="btn btn-light text-primary fw-bold rounded-pill px-4 py-2.5 shadow-sm">
+                        <i class="bi bi-grid-fill me-1"></i>
+                        Khám phá danh mục
+                    </a>
+
+                    <button class="btn btn-outline-light fw-semibold rounded-pill px-4 py-2.5"
+                            data-bs-toggle="modal"
+                            data-bs-target="#consultModal">
+                        <i class="bi bi-chat-dots-fill me-1"></i>
+                        Tư vấn nhanh 24/7
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-lg-5 text-white">
+                <div class="bg-white bg-opacity-10 border border-white border-opacity-25 rounded-4 p-4 shadow-lg">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-white text-primary fw-bolder rounded-3 d-flex align-items-center justify-content-center me-3 shadow-sm"
+                             style="width: 52px; height: 52px; font-size: 0.95rem;">
+                            24/7
+                        </div>
+                        <div>
+                            <div class="fw-bold fs-6">Hỗ trợ sức khỏe tận tình</div>
+                            <div class="text-white-50 small">Nhắn triệu chứng: đau đầu, sốt, đau họng, dạ dày...</div>
+                        </div>
+                    </div>
+
+                    <hr class="border-white border-opacity-25 my-3"/>
+
+                    <div class="small text-white-50 mb-3" style="font-style: italic;">
+                        “Dược sĩ MediFresh luôn sẵn lòng tư vấn hướng dẫn dùng thuốc đúng liều, kiêng kỵ và an toàn nhất cho người bệnh.”
+                    </div>
+
+                    <div class="d-flex align-items-center">
+                        <img src="https://i.pravatar.cc/80?img=32"
+                             class="rounded-circle me-3 border border-white border-2 shadow-sm"
+                             style="width: 44px; height: 44px; object-fit: cover;" alt="Dược sĩ">
+                        <div>
+                            <div class="text-white fw-bold">Dược sĩ Mai Phương</div>
+                            <div class="text-white-50 small">Trưởng ban Chuyên môn MediFresh</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 3 THẺ TIỆN ÍCH -->
+<section class="container mt-4">
+    <div class="row g-3 g-lg-4">
+        <div class="col-12 col-md-4">
+            <div class="feature-card">
+                <div class="d-flex align-items-start gap-3">
+                    <div class="feature-icon-box">
+                        <i class="bi bi-truck"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold text-dark mb-1 fs-6">Giao siêu tốc 2 giờ</div>
+                        <div class="text-muted small" style="line-height: 1.5;">
+                            Giao thuốc tận nhà nhanh chóng, an toàn, đóng gói bảo mật tuyệt đối khi bạn đang ốm mệt.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <div class="feature-card">
+                <div class="d-flex align-items-start gap-3">
+                    <div class="feature-icon-box">
+                        <i class="bi bi-patch-check-fill"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold text-dark mb-1 fs-6">Nguồn gốc rõ ràng</div>
+                        <div class="text-muted small" style="line-height: 1.5;">
+                            Chỉ phân phối 100% thuốc chính hãng. Quản lý hạn dùng, số lô minh bạch theo tiêu chuẩn GPP.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <div class="feature-card">
+                <div class="d-flex align-items-start gap-3">
+                    <div class="feature-icon-box">
+                        <i class="bi bi-headset"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold text-dark mb-1 fs-6">Tư vấn miễn phí</div>
+                        <div class="text-muted small" style="line-height: 1.5;">
+                            Đội ngũ dược sĩ đại học trực 24/7 - giải đáp liều dùng, tương tác thuốc và chế độ dinh dưỡng.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- SẢN PHẨM NỔI BẬT & THANH LỌC DANH MỤC -->
+<section class="container mt-5">
+    <div class="section-header-row border-bottom pb-3 mb-3">
+        <div class="section-title-large">
+            <i class="bi bi-stars text-primary"></i>
+            <span>Sản phẩm nổi bật</span>
+        </div>
+        <a href="/category" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1">
+            <span>Xem tất cả</span>
+            <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+
+    <div class="category-filter-bar mb-4">
+        <a href="/?category=all" class="category-filter-btn {#if selectedCategory == 'all' || selectedCategory == null}active{/if}">
+            <i class="bi bi-grid-fill"></i> Tất cả
+        </a>
+        {#for cat in categories}
+            <a href="/?category={cat.slug}" class="category-filter-btn {#if selectedCategory == cat.slug}active{/if}" data-category="{cat.slug}">
+                <i class="bi {cat.icon ?: 'bi-capsule'}"></i> {cat.name}
+            </a>
+        {/for}
+    </div>
+
+    <div class="products-grid-5">
+        {#each products}
+            <div class="product-card">
+                <div class="product-img-box">
+                    {#if it.isHot}
+                        <span class="product-badge-corner bg-danger text-white">HOT</span>
+                    {#else if it.isNew}
+                        <span class="product-badge-corner bg-warning text-dark">MỚI</span>
+                    {/if}
+
+                    <a href="/product/{it.id}" class="d-flex align-items-center justify-content-center h-100 w-100">
+                        <img src="/uploads/user/{it.image}" alt="{it.name}" onerror="this.src='https://via.placeholder.com/200?text=No+Image'">
+                    </a>
+                </div>
+
+                <div class="product-body-content">
+                    <a href="/product/{it.id}" class="product-title-link" title="{it.name}">
+                        {it.name}
+                    </a>
+
+                    <div class="product-desc-text">
+                        {it.shortDesc}
+                    </div>
+
+                    <div class="product-bottom-row">
+                        <div class="product-price-val">
+                            {it.formattedPrice}₫
+                        </div>
+
+                        <form action="/cart/add" method="post" class="m-0 ajax-cart-form">
+                            <input type="hidden" name="id" value="{it.id}">
+                            <button type="submit" class="btn btn-primary btn-add-cart-pill">
+                                <i class="bi bi-bag-plus"></i> Thêm
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        {/each}
+    </div>
+
+    {#if products.isEmpty()}
+        <div class="empty-state-box my-4">
+            <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
+            <div class="fw-bold fs-5 text-dark mb-1">Không có sản phẩm nào thuộc danh mục này</div>
+            <p class="text-muted small mb-3">Vui lòng thử chọn danh mục khác hoặc xóa bộ lọc.</p>
+            <a href="/" class="btn btn-outline-primary btn-sm rounded-pill px-4">Xem tất cả sản phẩm</a>
+        </div>
+    {/if}
+</section>
+
+<!-- THÔNG BÁO LƯU Ý SỨC KHỎE -->
+<section class="container mt-5 mb-5">
+    <div class="alert alert-primary rounded-4 p-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between shadow-sm border-0"
+         style="background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); border: 1px solid #bfdbfe !important;">
+        <div class="mb-3 mb-md-0">
+            <div class="fw-bold fs-6 text-primary d-flex align-items-center gap-2 mb-1">
+                <i class="bi bi-info-circle-fill"></i>
+                Lưu ý quan trọng từ Dược sĩ MediFresh
+            </div>
+            <div class="text-secondary small">
+                Thuốc kê đơn cần có đơn thuốc của bác sĩ trước khi sử dụng. Nếu bạn có triệu chứng sốt cao kéo dài hoặc khó thở, hãy đến ngay cơ sở y tế gần nhất.
+            </div>
+        </div>
+        <button class="btn btn-primary fw-semibold rounded-pill px-4 py-2 text-nowrap"
+                data-bs-toggle="modal"
+                data-bs-target="#consultModal">
+            <i class="bi bi-telephone-fill me-1"></i> Tư vấn miễn phí
+        </button>
+    </div>
+</section>
+{/content}

@@ -1,0 +1,268 @@
+{#include layout/admin-base activePage='categories'}
+
+{#title}MediFresh Admin - Quản lý Danh mục{/title}
+
+{#topbarTitle}
+<span>Quản lý Danh mục Dược phẩm</span>
+<span class="badge bg-primary-subtle text-primary rounded-pill fw-semibold">Tổng: {totalCount} danh mục</span>
+{/topbarTitle}
+
+{#styles}
+<style>
+    .page-header-strip { background:linear-gradient(135deg,var(--brand-start),var(--brand-end));border-radius:1rem;box-shadow:0 1rem 2rem rgba(13,110,253,.3);color:#fff; }
+    .cat-icon-box { width: 42px; height: 42px; border-radius: 10px; background: rgba(13,110,253,.1); color: var(--brand-start); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+    .modal-content { border-radius:1rem;border:0;box-shadow:0 1rem 2rem rgba(0,0,0,.15); }
+    .modal-header.bg-gradient-brand { background:linear-gradient(135deg,var(--brand-start),var(--brand-end));color:#fff;box-shadow:0 .75rem 1.5rem rgba(13,110,253,.35); }
+    .filter-card { background: #fff; border-radius: 1rem; border: 1px solid rgba(0,0,0,.06); box-shadow: 0 .25rem .75rem rgba(0,0,0,.03); }
+</style>
+{/styles}
+
+{#content}
+        <section class="container-fluid px-4 pt-4">
+            <!-- BANNER TIÊU ĐỀ -->
+            <div class="page-header-strip p-4 mb-4">
+                <div class="row align-items-center text-white">
+                    <div class="col-md-8">
+                        <h5 class="fw-semibold mb-1">Danh mục Thuốc & Chế phẩm y tế</h5>
+                        <div class="small text-light">Phân nhóm thuốc, quản lý tên danh mục, mã định danh và số lượng sản phẩm</div>
+                    </div>
+                    <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                        <button class="btn btn-light fw-semibold rounded-pill btn-sm px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+                            <i class="bi bi-plus-lg me-1"></i> Thêm danh mục mới
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- THÔNG BÁO ALERT (NẾU CÓ) -->
+            {#if successParam == 'added'}
+                <div class="alert alert-success alert-dismissible fade show rounded-4 border-success shadow-sm d-flex align-items-center gap-3 p-3 mb-4" role="alert">
+                    <i class="bi bi-check-circle-fill text-success fs-4 flex-shrink-0"></i>
+                    <div class="small fw-semibold">Thêm danh mục mới thành công!</div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {/if}
+
+            {#if successParam == 'updated'}
+                <div class="alert alert-success alert-dismissible fade show rounded-4 border-success shadow-sm d-flex align-items-center gap-3 p-3 mb-4" role="alert">
+                    <i class="bi bi-check-circle-fill text-success fs-4 flex-shrink-0"></i>
+                    <div class="small fw-semibold">Cập nhật thông tin danh mục thành công!</div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {/if}
+
+            {#if successParam == 'deleted'}
+                <div class="alert alert-success alert-dismissible fade show rounded-4 border-success shadow-sm d-flex align-items-center gap-3 p-3 mb-4" role="alert">
+                    <i class="bi bi-check-circle-fill text-success fs-4 flex-shrink-0"></i>
+                    <div class="small fw-semibold">Đã xóa danh mục thành công!</div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {/if}
+
+            {#if errorParam == 'empty_name'}
+                <div class="alert alert-danger alert-dismissible fade show rounded-4 border-danger shadow-sm d-flex align-items-center gap-3 p-3 mb-4" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill text-danger fs-4 flex-shrink-0"></i>
+                    <div class="small fw-semibold">Lỗi: Tên danh mục không được để trống!</div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {/if}
+
+            <!-- THANH TÌM KIẾM DANH MỤC -->
+            <div class="filter-card p-3 mb-4">
+                <form action="/admin/categories" method="GET" class="row g-2 align-items-center">
+                    <div class="col-12 col-md-6">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                            <input type="text" name="search" class="form-control border-start-0 bg-light"
+                                   placeholder="Tìm kiếm danh mục theo tên, mã slug..."
+                                   value="{searchParam}">
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary fw-semibold px-3"><i class="bi bi-filter me-1"></i> Tìm</button>
+                        {#if !searchParam.isEmpty()}
+                            <a href="/admin/categories" class="btn btn-outline-secondary" title="Đặt lại bộ lọc"><i class="bi bi-x-circle me-1"></i> Xóa</a>
+                        {/if}
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- BẢNG DANH SÁCH DANH MỤC -->
+        <section class="container-fluid px-4 mb-5">
+            <div class="table-responsive shadow-sm rounded-4 border bg-white">
+                <table class="table align-middle mb-0 table-hover">
+                    <thead class="table-light text-secondary small text-uppercase">
+                    <tr>
+                        <th class="ps-4 py-3" style="width: 70px;">ID</th>
+                        <th class="py-3" style="min-width: 250px;">Danh mục</th>
+                        <th class="py-3" style="min-width: 280px;">Mô tả</th>
+                        <th class="text-center py-3" style="min-width: 140px;">Số sản phẩm</th>
+                        <th class="py-3" style="min-width: 150px;">Ngày tạo</th>
+                        <th class="text-end pe-4 py-3" style="min-width: 120px;">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {#for cat in listCategories}
+                        <tr>
+                            <!-- CỘT ID -->
+                            <td class="ps-4 fw-semibold text-secondary">
+                                #{cat.id}
+                            </td>
+
+                            <!-- CỘT TÊN DANH MỤC + ICON -->
+                            <td>
+                                <div class="d-flex align-items-center gap-3 py-1">
+                                    <div class="cat-icon-box">
+                                        <i class="bi {cat.icon ?: 'bi-grid'}"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark fs-6">{cat.name}</div>
+                                        <div class="badge bg-light text-secondary border mt-1">slug: {cat.slug}</div>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- CỘT MÔ TẢ -->
+                            <td>
+                                <div class="small text-muted text-break" style="max-width: 380px;">
+                                    {cat.description ?: 'Chưa có mô tả'}
+                                </div>
+                            </td>
+
+                            <!-- CỘT SỐ SẢN PHẨM -->
+                            <td class="text-center">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-semibold">
+                                    <i class="bi bi-box-seam me-1"></i> {cat.productCount} sản phẩm
+                                </span>
+                            </td>
+
+                            <!-- CỘT NGÀY TẠO -->
+                            <td class="small text-secondary">
+                                <i class="bi bi-calendar3 me-1"></i> {cat.formattedCreatedDate}
+                            </td>
+
+                            <!-- CỘT THAO TÁC -->
+                            <td class="text-end pe-4">
+                                <div class="d-inline-flex gap-1">
+                                    <button class="btn btn-sm btn-outline-warning rounded-pill"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editCategoryModal{cat.id}"
+                                            title="Sửa tên, mô tả danh mục">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                    <a href="/admin/categories/delete/{cat.id}"
+                                       onclick="return confirm('Bạn có chắc chắn muốn xóa danh mục này?')"
+                                       class="btn btn-sm btn-outline-danger rounded-pill"
+                                       title="Xóa danh mục">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {/for}
+
+                    {#if listCategories.isEmpty()}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <div class="mb-2"><i class="bi bi-grid fs-2 text-secondary"></i></div>
+                                <div class="fw-semibold text-secondary">Chưa có danh mục nào</div>
+                                <div class="small text-muted mt-1">Bấm "Thêm danh mục mới" ở góc trên để tạo danh mục.</div>
+                            </td>
+                        </tr>
+                    {/if}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+<!-- MODAL THÊM DANH MỤC MỚI -->
+<div class="modal fade" id="addCategoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form action="/admin/categories/save" method="POST" class="modal-content">
+            <div class="modal-header bg-gradient-brand text-white">
+                <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i> Thêm danh mục mới</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Tên danh mục <span class="text-danger">*</span></label>
+                    <input type="text" name="name" class="form-control form-control-lg" placeholder="VD: Thuốc tim mạch, huyết áp..." required/>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Biểu tượng (Icon)</label>
+                    <select name="icon" class="form-select">
+                        <option value="bi-capsule">bi-capsule (Viên thuốc)</option>
+                        <option value="bi-heart-pulse">bi-heart-pulse (Tim mạch / Sức khỏe)</option>
+                        <option value="bi-lungs">bi-lungs (Hô hấp / Phổi)</option>
+                        <option value="bi-shield-plus">bi-shield-plus (Bảo hộ y tế)</option>
+                        <option value="bi-prescription2">bi-prescription2 (Đơn thuốc / Dược phẩm)</option>
+                        <option value="bi-droplet">bi-droplet (Dung dịch / Siro)</option>
+                        <option value="bi-bandaid">bi-bandaid (Sơ cứu / Băng gạc)</option>
+                        <option value="bi-grid" selected>bi-grid (Mặc định)</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Mô tả danh mục</label>
+                    <textarea name="description" class="form-control" rows="3" placeholder="Giới thiệu sơ lược về nhóm thuốc, đối tượng sử dụng..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer border-0 p-4 pt-0">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-primary rounded-pill fw-semibold px-4 shadow-sm">
+                    <i class="bi bi-save me-1"></i> Lưu danh mục
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- CÁC MODAL CHỈNH SỬA DANH MỤC -->
+{#for cat in listCategories}
+    <div class="modal fade" id="editCategoryModal{cat.id}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form action="/admin/categories/save" method="POST" class="modal-content">
+                <input type="hidden" name="id" value="{cat.id}">
+
+                <div class="modal-header bg-gradient-brand text-white">
+                    <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i> Chỉnh sửa danh mục #{cat.id}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Tên danh mục <span class="text-danger">*</span></label>
+                        <input type="text" name="name" value="{cat.name}" class="form-control form-control-lg" required/>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Biểu tượng (Icon)</label>
+                        <select name="icon" class="form-select">
+                            <option value="bi-capsule" {#if cat.icon == 'bi-capsule'}selected{/if}>bi-capsule (Viên thuốc)</option>
+                            <option value="bi-heart-pulse" {#if cat.icon == 'bi-heart-pulse'}selected{/if}>bi-heart-pulse (Tim mạch / Sức khỏe)</option>
+                            <option value="bi-lungs" {#if cat.icon == 'bi-lungs'}selected{/if}>bi-lungs (Hô hấp / Phổi)</option>
+                            <option value="bi-shield-plus" {#if cat.icon == 'bi-shield-plus'}selected{/if}>bi-shield-plus (Bảo hộ y tế)</option>
+                            <option value="bi-prescription2" {#if cat.icon == 'bi-prescription2'}selected{/if}>bi-prescription2 (Đơn thuốc / Dược phẩm)</option>
+                            <option value="bi-droplet" {#if cat.icon == 'bi-droplet'}selected{/if}>bi-droplet (Dung dịch / Siro)</option>
+                            <option value="bi-bandaid" {#if cat.icon == 'bi-bandaid'}selected{/if}>bi-bandaid (Sơ cứu / Băng gạc)</option>
+                            <option value="bi-grid" {#if cat.icon == 'bi-grid' || cat.icon == null}selected{/if}>bi-grid (Mặc định)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Mô tả danh mục</label>
+                        <textarea name="description" class="form-control" rows="3">{cat.description}</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-4 pt-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-success rounded-pill fw-semibold px-4 shadow-sm">
+                        <i class="bi bi-check-lg me-1"></i> Cập nhật
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+{/for}
+{/content}

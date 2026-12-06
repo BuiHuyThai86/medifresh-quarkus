@@ -1,0 +1,124 @@
+{#include layout/client-base}
+
+{#title}Hồ sơ cá nhân - MediFresh{/title}
+
+{#content}
+<section class="container my-4 mb-5">
+    <div class="row g-4">
+        <!-- Cột trái: Thẻ thông tin tóm tắt -->
+        <div class="col-lg-4">
+            <div class="bg-white rounded-4 border shadow-sm p-4 text-center">
+                <div class="mx-auto mb-3 rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold fs-2"
+                     style="width: 84px; height: 84px;">
+                    <i class="bi bi-person-fill"></i>
+                </div>
+                <h5 class="fw-bold text-dark mb-1">{user.fullName}</h5>
+                <div class="text-muted small mb-2">@{user.username} • {user.email}</div>
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-semibold mb-3">
+                    {user.roleName}
+                </span>
+
+                <hr class="my-3">
+
+                <div class="d-grid gap-2">
+                    <a href="/orders" class="btn btn-outline-primary rounded-pill fw-semibold">
+                        <i class="bi bi-receipt-cutoff me-1"></i> Đơn hàng của tôi
+                    </a>
+                    <a href="/cart" class="btn btn-outline-secondary rounded-pill fw-semibold">
+                        <i class="bi bi-bag me-1"></i> Giỏ hàng hiện tại
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: Cập nhật thông tin & Đổi mật khẩu -->
+        <div class="col-lg-8">
+            <div class="bg-white rounded-4 border shadow-sm p-4 mb-4">
+                <h5 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-person-vcard text-primary"></i> Thông tin cá nhân & Địa chỉ giao hàng
+                </h5>
+
+                {#if success}
+                    <div class="alert alert-success rounded-3 py-2 px-3 small fw-semibold d-flex align-items-center gap-2">
+                        <i class="bi bi-check-circle-fill"></i> {success}
+                    </div>
+                {/if}
+                {#if error}
+                    <div class="alert alert-danger rounded-3 py-2 px-3 small fw-semibold d-flex align-items-center gap-2">
+                        <i class="bi bi-exclamation-triangle-fill"></i> {error}
+                    </div>
+                {/if}
+
+                <form action="/profile/update" method="post">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Tên đăng nhập</label>
+                            <input type="text" class="form-control bg-light" value="{user.username}" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Email</label>
+                            <input type="email" class="form-control bg-light" value="{user.email}" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Họ và tên <span class="text-danger">*</span></label>
+                            <input type="text" name="fullName" class="form-control" value="{user.fullName}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Số điện thoại</label>
+                            <input type="tel" name="phone" class="form-control" value="{user.phone ?: ''}" placeholder="09xxxxxxxx" pattern="[0-9]*" minlength="10" maxlength="15">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold text-secondary">Địa chỉ nhận hàng mặc định</label>
+                            <textarea name="address" class="form-control" rows="2" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành...">{user.address ?: ''}</textarea>
+                        </div>
+                        <div class="col-12 text-end">
+                            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-semibold">
+                                <i class="bi bi-save me-1"></i> Lưu thay đổi
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="bg-white rounded-4 border shadow-sm p-4">
+                <h5 class="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-shield-lock text-primary"></i> Đổi mật khẩu
+                </h5>
+
+                {#if pwdSuccess}
+                    <div class="alert alert-success rounded-3 py-2 px-3 small fw-semibold d-flex align-items-center gap-2">
+                        <i class="bi bi-check-circle-fill"></i> {pwdSuccess}
+                    </div>
+                {/if}
+                {#if pwdError}
+                    <div class="alert alert-danger rounded-3 py-2 px-3 small fw-semibold d-flex align-items-center gap-2">
+                        <i class="bi bi-exclamation-triangle-fill"></i> {pwdError}
+                    </div>
+                {/if}
+
+                <form action="/profile/password" method="post">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold text-secondary">Mật khẩu hiện tại</label>
+                            <input type="password" name="currentPassword" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+                            <input type="password" name="newPassword" class="form-control" minlength="6" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">Xác nhận mật khẩu mới</label>
+                            <input type="password" name="confirmPassword" class="form-control" minlength="6" required>
+                        </div>
+                        <div class="col-12 text-end">
+                            <button type="submit" class="btn btn-outline-primary rounded-pill px-4 fw-semibold">
+                                <i class="bi bi-key me-1"></i> Cập nhật mật khẩu
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{/content}

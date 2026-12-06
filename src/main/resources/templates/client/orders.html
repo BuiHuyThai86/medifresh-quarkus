@@ -1,0 +1,138 @@
+{#include layout/client-base}
+
+{#title}Đơn hàng của tôi - MediFresh{/title}
+
+{#content}
+<section class="container mt-4">
+    <div class="hero-banner-box py-4 px-4 px-md-5">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-8 text-white">
+                <div class="hero-pill-badge mb-2">
+                    <i class="bi bi-receipt-cutoff"></i> Theo dõi đơn hàng MediFresh
+                </div>
+                <h1 class="hero-banner-title mb-1 fs-2">Lịch sử đơn hàng của bạn</h1>
+                <p class="mb-0 text-white-50">Theo dõi tiến trình xử lý, chi tiết thuốc đã đặt và trạng thái giao hàng.</p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="/category" class="btn btn-light text-primary fw-bold rounded-pill px-4 py-2 shadow-sm">
+                    <i class="bi bi-bag-plus me-1"></i> Mua thêm thuốc
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container my-4 mb-5">
+    {#if cancelled}
+        <div class="alert alert-success rounded-4 border-0 shadow-sm d-flex align-items-center gap-2 mb-4">
+            <i class="bi bi-check-circle-fill fs-5"></i>
+            <span>Đã hủy đơn hàng thành công và hoàn lại số lượng sản phẩm vào kho.</span>
+        </div>
+    {/if}
+
+    {#if error}
+        <div class="alert alert-danger rounded-4 border-0 shadow-sm d-flex align-items-center gap-2 mb-4">
+            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+            <span>Không thể hủy đơn hàng này (chỉ có thể hủy đơn đang ở trạng thái Chờ duyệt).</span>
+        </div>
+    {/if}
+
+    {#if orders.isEmpty}
+        <div class="empty-state-box shadow-sm">
+            <div class="empty-state-icon"><i class="bi bi-receipt"></i></div>
+            <h5 class="fw-bold fs-4 text-dark mb-2">Bạn chưa có đơn hàng nào</h5>
+            <p class="text-muted small mb-4" style="max-width: 420px; margin: 0 auto;">
+                Hãy khám phá danh mục thuốc và thực phẩm chức năng chính hãng để đặt đơn hàng đầu tiên tại MediFresh.
+            </p>
+            <a href="/category" class="btn btn-primary rounded-pill fw-semibold px-4 py-2 shadow-sm">
+                <i class="bi bi-grid-fill me-1"></i> Khám phá sản phẩm
+            </a>
+        </div>
+    {#else}
+        <div class="d-flex flex-column gap-4">
+            {#for order in orders}
+                <div class="bg-white rounded-4 border shadow-sm overflow-hidden">
+                    <div class="bg-light px-4 py-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex align-items-center flex-wrap gap-3">
+                            <span class="fw-bold text-primary fs-6">Đơn hàng #{order.id}</span>
+                            <span class="text-muted small">
+                                <i class="bi bi-clock me-1"></i>{order.formattedCreatedDate}
+                            </span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            {#if order.status == 'PENDING'}
+                                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-2 fw-semibold">
+                                    <i class="bi bi-hourglass-split me-1"></i> Đang chờ duyệt
+                                </span>
+                            {#else if order.status == 'PROCESSING'}
+                                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-3 py-2 fw-semibold">
+                                    <i class="bi bi-truck me-1"></i> Đang giao hàng
+                                </span>
+                            {#else if order.status == 'COMPLETED'}
+                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2 fw-semibold">
+                                    <i class="bi bi-check-circle-fill me-1"></i> Hoàn thành
+                                </span>
+                            {#else}
+                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-3 py-2 fw-semibold">
+                                    <i class="bi bi-x-circle me-1"></i> Đã hủy
+                                </span>
+                            {/if}
+                        </div>
+                    </div>
+
+                    <div class="p-4">
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <tbody>
+                                {#for item in order.orderProducts}
+                                    <tr>
+                                        <td style="width: 68px;" class="ps-0">
+                                            <div class="rounded border p-1 bg-white" style="width: 56px; height: 56px;">
+                                                <img src="/uploads/user/{item.product.image}"
+                                                     alt="{item.product.name}"
+                                                     class="w-100 h-100"
+                                                     style="object-fit: contain;"
+                                                     onerror="this.src='https://via.placeholder.com/56?text=No+Image'">
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <a href="/product/{item.product.id}" class="fw-semibold text-dark text-decoration-none">
+                                                {item.product.name}
+                                            </a>
+                                            <div class="small text-muted">Số lượng: <strong>{item.quantity}</strong></div>
+                                        </td>
+                                        <td class="text-end fw-semibold text-secondary pe-0">
+                                            {item.product.formattedPrice}₫
+                                        </td>
+                                    </tr>
+                                {/for}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-light bg-opacity-50 px-4 py-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div class="small text-muted">
+                            Tổng số lượng: <strong class="text-dark">{order.totalProduct ?: 0}</strong> sản phẩm (đã gồm phí giao hàng)
+                        </div>
+                        <div class="d-flex align-items-center gap-3">
+                            <div>
+                                <span class="text-muted small me-1">Tổng thanh toán:</span>
+                                <span class="text-danger fw-bolder fs-5">{order.formattedTotal}₫</span>
+                            </div>
+                            {#if order.status == 'PENDING'}
+                                <form action="/orders/{order.id}/cancel" method="post" class="m-0">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold"
+                                            onclick="return confirm('Bạn chắc chắn muốn hủy đơn hàng #{order.id}?')">
+                                        <i class="bi bi-x-circle me-1"></i> Hủy đơn
+                                    </button>
+                                </form>
+                            {/if}
+                        </div>
+                    </div>
+                </div>
+            {/for}
+        </div>
+    {/if}
+</section>
+{/content}

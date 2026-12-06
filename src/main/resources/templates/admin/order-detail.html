@@ -1,0 +1,132 @@
+{#include layout/admin-base activePage='orders'}
+
+{#title}MediFresh Admin - Chi tiết đơn hàng{/title}
+
+{#topbarTitle}
+<span>Chi tiết Đơn hàng</span>
+{/topbarTitle}
+
+{#styles}
+<style>
+    .order-status-badge { font-size:.85rem; font-weight:600; border-radius:.5rem; padding:.35rem .75rem; display:inline-block; }
+    .order-status-pending { background:#fff3cd; color:#856404; border:1px solid #ffeeba; }
+    .order-status-processing { background:#cfe2ff; color:#084298; border:1px solid #9ec5fe; }
+    .order-status-completed { background:#d1e7dd; color:#0f5132; border:1px solid #badbcc; }
+    .order-status-cancelled { background:#f8d7da; color:#842029; border:1px solid #f5c2c7; }
+    .info-card { background: #fff; border-radius: 1rem; padding: 1.5rem; box-shadow: 0 .5rem 1rem rgba(0,0,0,.03); border: 1px solid rgba(0,0,0,.05); height: 100%; }
+    .product-img { width: 50px; height: 50px; object-fit: cover; border-radius: .5rem; border: 1px solid rgba(0,0,0,.05); }
+</style>
+{/styles}
+
+{#content}
+        <div class="container-fluid px-4 pt-4 mb-5">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h5 class="fw-bold mb-0">Đơn hàng #{order.id}</h5>
+                </div>
+                <a href="/admin/orders" class="btn btn-outline-secondary rounded-pill btn-sm fw-semibold">
+                    <i class="bi bi-arrow-left me-1"></i>Quay lại
+                </a>
+            </div>
+
+            {#if order}
+                <div class="row g-4">
+                    <div class="col-lg-8">
+                        <div class="info-card mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-3">
+                                <h6 class="fw-bold mb-0 text-primary">
+                                    <i class="bi bi-box-seam me-2"></i>Trạng thái và Sản phẩm đã đặt
+                                </h6>
+                                <span class="order-status-badge order-status-{order.status.toLowerCase()}">{order.status}</span>
+                            </div>
+
+                            <div class="row text-center mt-3 mb-4">
+                                <div class="col-6 border-end">
+                                    <small class="text-muted d-block mb-1">Tổng sản phẩm</small>
+                                    <span class="fw-bold fs-5 text-dark">{order.totalProduct} sp</span>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted d-block mb-1">Tổng thanh toán</small>
+                                    <span class="fw-bold fs-5 text-danger">{formattedTotal}₫</span>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive border-top pt-4">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead>
+                                    <tr>
+                                        <th class="text-muted small border-top-0">Sản phẩm</th>
+                                        <th class="text-end text-muted small border-top-0">Đơn giá</th>
+                                        <th class="text-center text-muted small border-top-0">SL</th>
+                                        <th class="text-end text-muted small border-top-0">Thành tiền</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {#for item in orderDetails}
+                                        <tr>
+                                            <td>
+                                                <div class="d-flex align-items-center gap-3">
+                                                    <img src="/uploads/user/{item.product.image}" class="product-img" onerror="this.src='https://via.placeholder.com/50'" alt="SP">
+                                                    <div>
+                                                        <div class="fw-semibold text-dark">{item.product.name}</div>
+                                                        <div class="small text-muted">Mã SP: #{item.product.id}</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="text-end text-muted">{formatter.format(item.price)}₫</td>
+                                            <td class="text-center fw-semibold">{item.quantity}</td>
+                                            <td class="text-end fw-bold text-dark">{formatter.format(item.lineTotal)}₫</td>
+                                        </tr>
+                                    {/for}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
+                        <div class="info-card">
+                            <h6 class="fw-bold mb-3 text-primary"><i class="bi bi-person-badge me-2"></i>Thông tin Khách hàng</h6>
+                            {#if order.user}
+                                <div class="d-flex align-items-center gap-3 mb-4">
+                                    <div class="bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center" style="width:45px; height:45px;">
+                                        <i class="bi bi-person fs-5"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold fs-6">{order.user.fullName}</div>
+                                        <span class="badge bg-light text-dark border">Thành viên</span>
+                                    </div>
+                                </div>
+
+                                <ul class="list-unstyled mb-0">
+                                    <li class="mb-3 d-flex gap-2 text-muted">
+                                        <i class="bi bi-telephone mt-1"></i>
+                                        <span>{order.user.phone ?: 'Chưa cập nhật'}</span>
+                                    </li>
+                                    <li class="mb-3 d-flex gap-2 text-muted">
+                                        <i class="bi bi-envelope mt-1"></i>
+                                        <span class="text-break">{order.user.email ?: 'Chưa cập nhật'}</span>
+                                    </li>
+                                    <li class="d-flex gap-2 text-muted">
+                                        <i class="bi bi-geo-alt mt-1"></i>
+                                        <span>{order.user.address ?: 'Chưa cập nhật'}</span>
+                                    </li>
+                                </ul>
+                            {#else}
+                                <div class="text-center py-4 text-muted">
+                                    <i class="bi bi-person-x fs-1 d-block mb-2"></i>
+                                    Khách vãng lai
+                                </div>
+                            {/if}
+                        </div>
+                    </div>
+                </div>
+            {#else}
+                <div class="text-center py-5 bg-white rounded-4 shadow-sm border">
+                    <i class="bi bi-search fs-1 text-muted mb-3 d-block"></i>
+                    <h5 class="fw-bold text-dark">Không tìm thấy đơn hàng</h5>
+                    <a href="/admin/orders" class="btn btn-primary mt-3 rounded-pill">Quay lại danh sách</a>
+                </div>
+            {/if}
+        </div>
+{/content}

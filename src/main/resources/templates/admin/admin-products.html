@@ -1,0 +1,320 @@
+{#include layout/admin-base activePage='products'}
+
+{#title}MediFresh Admin - Quản lý Sản phẩm{/title}
+
+{#topbarTitle}
+<span>Quản lý Sản phẩm</span>
+<span class="badge bg-primary-subtle text-primary rounded-pill fw-semibold">Hiển thị: {listProducts.size()} / {totalCount} SP</span>
+{/topbarTitle}
+
+{#styles}
+<style>
+    .page-header-strip { background:linear-gradient(135deg,var(--brand-start),var(--brand-end));border-radius:1rem;box-shadow:0 1rem 2rem rgba(13,110,253,.3);color:#fff; }
+    .prod-name { font-size:.9rem;font-weight:600;color:#212529;line-height:1.3; }
+    .product-row-img { width:48px;height:48px;border-radius:.5rem;border:1px solid rgba(0,0,0,.08);object-fit:cover;background:#fff; }
+    .price-cell { font-weight:700;color:var(--brand-start);font-size:.95rem; }
+    .modal-content { border-radius:1rem;border:0;box-shadow:0 1rem 2rem rgba(0,0,0,.15); }
+    .modal-header.bg-gradient-brand { background:linear-gradient(135deg,var(--brand-start),var(--brand-end));color:#fff;box-shadow:0 .75rem 1.5rem rgba(13,110,253,.35); }
+    .filter-card { background: #fff; border-radius: 1rem; border: 1px solid rgba(0,0,0,.06); box-shadow: 0 .25rem .75rem rgba(0,0,0,.03); }
+</style>
+{/styles}
+
+{#content}
+        <section class="container-fluid px-4 pt-4">
+            <!-- BANNER TIÊU ĐỀ -->
+            <div class="page-header-strip p-4 mb-4">
+                <div class="row align-items-center text-white">
+                    <div class="col-md-8">
+                        <h5 class="fw-semibold mb-1">Kho thuốc & Sản phẩm Y tế</h5>
+                        <div class="small text-light">Quản lý kho dược phẩm, theo dõi hạn sử dụng, phân loại danh mục và cập nhật giá bán</div>
+                    </div>
+                    <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                        <button class="btn btn-light fw-semibold rounded-pill btn-sm px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#addProductModal">
+                            <i class="bi bi-plus-lg me-1"></i> Thêm sản phẩm mới
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- THÔNG BÁO ALERT (NẾU CÓ) -->
+            {#if warningParam == 'in_use'}
+                <div class="alert alert-warning alert-dismissible fade show rounded-4 border-warning shadow-sm d-flex align-items-start gap-3 p-3 mb-4" role="alert">
+                    <i class="bi bi-shield-exclamation text-warning fs-3 flex-shrink-0"></i>
+                    <div>
+                        <h6 class="fw-bold mb-1 text-dark">Bảo vệ toàn vẹn dữ liệu đơn hàng!</h6>
+                        <div class="small text-secondary">
+                            Sản phẩm <strong>#{idParam}</strong> đã từng phát sinh trong lịch sử mua sắm của khách hàng, vì vậy hệ thống không xóa cứng (tránh lỗi cơ sở dữ liệu).
+                            Sản phẩm đã được chuyển về trạng thái <strong>[NGỪNG KINH DOANH]</strong> với số lượng tồn kho <strong>0</strong>.
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {/if}
+
+            {#if successParam == 'deleted'}
+                <div class="alert alert-success alert-dismissible fade show rounded-4 border-success shadow-sm d-flex align-items-center gap-3 p-3 mb-4" role="alert">
+                    <i class="bi bi-check-circle-fill text-success fs-4 flex-shrink-0"></i>
+                    <div class="small fw-semibold">Đã xóa vĩnh viễn sản phẩm thành công khỏi kho thuốc.</div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {/if}
+
+            {#if successParam == 'saved'}
+                <div class="alert alert-success alert-dismissible fade show rounded-4 border-success shadow-sm d-flex align-items-center gap-3 p-3 mb-4" role="alert">
+                    <i class="bi bi-check-circle-fill text-success fs-4 flex-shrink-0"></i>
+                    <div class="small fw-semibold">Lưu và cập nhật thông tin sản phẩm thành công!</div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {/if}
+
+            <!-- KHỐI TÌM KIẾM VÀ BỘ LỌC (SEARCH & FILTERS) -->
+            <div class="filter-card p-3 mb-4">
+                <form action="/admin/products" method="GET" class="row g-2 align-items-center">
+                    <!-- Ô tìm kiếm tên sản phẩm -->
+                    <div class="col-12 col-md-5">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                            <input type="text" name="search" class="form-control border-start-0 bg-light"
+                                   placeholder="Tìm tên thuốc, công dụng, mã SP..."
+                                   value="{searchParam}">
+                        </div>
+                    </div>
+
+                    <!-- Dropdown lọc danh mục lấy động từ Category.listAll() -->
+                    <div class="col-6 col-md-3">
+                        <select name="category" class="form-select bg-light" onchange="this.form.submit()">
+                            <option value="all">-- Tất cả danh mục --</option>
+                            {#for cat in categories}
+                                <option value="{cat.slug}" {#if categoryParam == cat.slug}selected{/if}>{cat.name}</option>
+                            {/for}
+                        </select>
+                    </div>
+
+                    <!-- Dropdown lọc tình trạng tồn kho & hạn dùng -->
+                    <div class="col-6 col-md-3">
+                        <select name="stockStatus" class="form-select bg-light" onchange="this.form.submit()">
+                            <option value="all">-- Tất cả tồn kho / hạn dùng --</option>
+                            <option value="low_stock" {#if stockStatusParam == 'low_stock'}selected{/if}>⚠️ Sắp hết hàng (≤ 10 sản phẩm)</option>
+                            <option value="out_of_stock" {#if stockStatusParam == 'out_of_stock'}selected{/if}>⛔ Đã hết hàng (0 sản phẩm)</option>
+                            <option value="expiring_soon" {#if stockStatusParam == 'expiring_soon'}selected{/if}>⏰ Sắp hết hạn / Quá hạn (&lt; 30 ngày)</option>
+                        </select>
+                    </div>
+
+                    <!-- Nút thao tác lọc / đặt lại -->
+                    <div class="col-12 col-md-1 d-flex gap-1 justify-content-end">
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold" title="Áp dụng bộ lọc">
+                            <i class="bi bi-funnel"></i>
+                        </button>
+                        {#if !searchParam.isEmpty() || !categoryParam.isEmpty() || !stockStatusParam.isEmpty()}
+                            <a href="/admin/products" class="btn btn-outline-secondary" title="Đặt lại bộ lọc ban đầu">
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                            </a>
+                        {/if}
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- BẢNG DANH SÁCH SẢN PHẨM -->
+        <section class="container-fluid px-4 mb-5">
+            <div class="table-responsive shadow-sm rounded-4 border bg-white">
+                <table class="table align-middle mb-0 table-hover">
+                    <thead class="table-light text-secondary small text-uppercase">
+                    <tr>
+                        <th class="ps-4 py-3" style="min-width: 280px;">Sản phẩm</th>
+                        <th class="py-3" style="min-width: 160px;">Danh mục</th>
+                        <th class="py-3" style="min-width: 120px;">Trạng thái</th>
+                        <th class="text-center py-3" style="min-width: 110px;">Tồn kho</th>
+                        <th class="text-center py-3" style="min-width: 130px;">Hạn dùng</th>
+                        <th class="text-end py-3" style="min-width: 110px;">Giá bán</th>
+                        <th class="text-end pe-4 py-3" style="min-width: 100px;">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {#for p in listProducts}
+                        <tr>
+                            <!-- CỘT SẢN PHẨM: ẢNH, TÊN, MÃ -->
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center gap-3 py-1">
+                                    <img src="/uploads/user/{p.image}" class="product-row-img" onerror="this.src='https://via.placeholder.com/48'">
+                                    <div>
+                                        <div class="prod-name">{p.name}</div>
+                                        <div class="text-muted small">Mã SP: #{p.id}</div>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- CỘT DANH MỤC -->
+                            <td>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fw-semibold">
+                                    <i class="bi bi-tag-fill me-1"></i> {p.categoryName}
+                                </span>
+                            </td>
+
+                            <!-- CỘT TRẠNG THÁI -->
+                            <td>
+                                {#if p.quantity != null && p.quantity <= 0}
+                                    <span class="badge bg-dark-subtle text-dark border">Ngừng bán</span>
+                                {#else}
+                                    {#if p.isHot}<span class="badge bg-danger shadow-sm me-1"><i class="bi bi-fire me-1"></i>Hot</span>{/if}
+                                    {#if p.isNew}<span class="badge bg-success shadow-sm me-1">Mới</span>{/if}
+                                    {#if !p.isHot && !p.isNew}<span class="badge bg-secondary-subtle text-secondary">Thường</span>{/if}
+                                {/if}
+                            </td>
+
+                            <!-- CỘT TỒN KHO: TÔ ĐỎ NẾU <= 10 HOẶC HẾT HÀNG -->
+                            <td class="text-center">
+                                {#if p.quantity == null || p.quantity <= 0}
+                                    <span class="badge bg-danger text-white px-2 py-1 fw-bold shadow-sm" title="Hết hàng!">
+                                        <i class="bi bi-x-circle me-1"></i>0 (Hết hàng)
+                                    </span>
+                                {#else if p.quantity <= 10}
+                                    <span class="badge bg-danger text-white px-2 py-1 fw-bold shadow-sm" title="Tồn kho thấp, cần nhập thêm!">
+                                        <i class="bi bi-exclamation-triangle-fill me-1"></i>{p.quantity} (Sắp hết)
+                                    </span>
+                                {#else}
+                                    <span class="badge bg-light text-dark border px-2 py-1 fw-semibold">
+                                        {p.quantity}
+                                    </span>
+                                {/if}
+                            </td>
+
+                            <!-- CỘT HẠN DÙNG: TÔ ĐỎ NẾU ĐÃ QUÁ HẠN HOẶC CÒN < 30 NGÀY -->
+                            <td class="text-center">
+                                {#if p.expireDate == null}
+                                    <span class="text-muted small fst-italic">Chưa có</span>
+                                {#else if p.isExpired()}
+                                    <span class="badge bg-danger text-white px-2 py-1 shadow-sm" title="Sản phẩm đã quá hạn dùng!">
+                                        <i class="bi bi-x-octagon-fill me-1"></i>{p.formattedExpireDate}
+                                        <div class="fw-normal" style="font-size:0.68rem;">Đã hết hạn</div>
+                                    </span>
+                                {#else if p.isExpiringSoonOrExpired()}
+                                    <span class="badge bg-warning-subtle text-danger border border-danger px-2 py-1 fw-bold" title="Hạn dùng còn dưới 30 ngày!">
+                                        <i class="bi bi-alarm-fill me-1 text-danger"></i>{p.formattedExpireDate}
+                                        <div class="fw-semibold text-danger" style="font-size:0.68rem;">&lt; 30 ngày</div>
+                                    </span>
+                                {#else}
+                                    <span class="text-secondary small fw-medium">
+                                        <i class="bi bi-calendar3 me-1"></i>{p.formattedExpireDate}
+                                    </span>
+                                {/if}
+                            </td>
+
+                            <!-- CỘT GIÁ BÁN -->
+                            <td class="text-end price-cell">
+                                {p.formattedPrice}₫
+                            </td>
+
+                            <!-- CỘT THAO TÁC -->
+                            <td class="text-end pe-4">
+                                <div class="d-inline-flex gap-1">
+                                    <a href="/admin/products/edit/{p.id}" class="btn btn-sm btn-outline-warning rounded-pill" title="Chỉnh sửa sản phẩm">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+                                    <a href="/admin/products/delete/{p.id}"
+                                       onclick="return confirm('Bạn có chắc chắn muốn xóa sản phẩm này? (Nếu đã có trong đơn hàng, hệ thống sẽ chuyển sang ngừng bán an toàn)')"
+                                       class="btn btn-sm btn-outline-danger rounded-pill" title="Xóa an toàn">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {/for}
+
+                    {#if listProducts.isEmpty()}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <div class="mb-2"><i class="bi bi-box-seam fs-2 text-secondary"></i></div>
+                                <div class="fw-semibold text-secondary">Không tìm thấy sản phẩm nào khớp với bộ lọc</div>
+                                <div class="small text-muted mt-1">Thử xóa từ khóa tìm kiếm hoặc nhấn "Thêm sản phẩm mới".</div>
+                                {#if !searchParam.isEmpty() || !categoryParam.isEmpty() || !stockStatusParam.isEmpty()}
+                                    <a href="/admin/products" class="btn btn-sm btn-outline-primary rounded-pill mt-3">
+                                        <i class="bi bi-arrow-counterclockwise me-1"></i> Đặt lại bộ lọc
+                                    </a>
+                                {/if}
+                            </td>
+                        </tr>
+                    {/if}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+<!-- MODAL THÊM SẢN PHẨM MỚI -->
+<div class="modal fade" id="addProductModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <form action="/admin/products/save" method="POST" enctype="multipart/form-data" class="modal-content">
+            <div class="modal-header bg-gradient-brand text-white">
+                <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i> Thêm sản phẩm mới vào kho</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Tên sản phẩm / Thuốc <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" placeholder="VD: Viên sủi Kudos Bone Tăng Chiều Cao..." required/>
+                    </div>
+
+                    <!-- Ô CHỌN DANH MỤC LẤY ĐỘNG TỪ DATABASE -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Danh mục sản phẩm</label>
+                        <select name="categoryId" class="form-select">
+                            <option value="">-- Chọn danh mục --</option>
+                            {#for cat in categories}
+                                <option value="{cat.id}">{cat.name}</option>
+                            {/for}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Giá bán (VNĐ) <span class="text-danger">*</span></label>
+                        <input type="number" name="price" class="form-control" placeholder="25000" min="0" required/>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Số lượng tồn kho <span class="text-danger">*</span></label>
+                        <input type="number" name="quantity" class="form-control" placeholder="50" min="0" required/>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Hạn sử dụng</label>
+                        <input type="date" name="expireDate" class="form-control" />
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Ảnh minh họa</label>
+                        <input type="file" name="imageFile" accept="image/*" class="form-control"/>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Mô tả ngắn <span class="text-danger">*</span></label>
+                        <textarea name="shortDesc" class="form-control" rows="2" placeholder="Tóm tắt công dụng, quy cách đóng gói..." required></textarea>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Mô tả chi tiết <span class="text-danger">*</span></label>
+                        <textarea name="detailDesc" class="form-control" rows="4" placeholder="Thành phần, chỉ định, hướng dẫn dùng..." required></textarea>
+                    </div>
+
+                    <div class="col-12 d-flex gap-4 pt-2">
+                        <div class="form-check">
+                            <input type="checkbox" name="isNew" class="form-check-input" id="isNew" value="true"/>
+                            <label for="isNew" class="form-check-label fw-medium">Sản phẩm mới</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" name="isHot" class="form-check-input" id="isHot" value="true"/>
+                            <label for="isHot" class="form-check-label fw-medium">Sản phẩm nổi bật (Hot)</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 p-4 pt-0">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-primary rounded-pill fw-semibold px-4 shadow-sm">
+                    <i class="bi bi-save me-1"></i> Lưu sản phẩm
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{/content}

@@ -1,0 +1,334 @@
+{#include layout/client-base}
+
+{#title}MediFresh - Đăng nhập tài khoản{/title}
+
+{#styles}
+<link rel="stylesheet" href="/client/css/login.css">
+<style>
+    .auth-main {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 20px;
+        width: 100%;
+    }
+    .auth-card-container {
+        max-width: 860px;
+        width: 100%;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 16px 36px rgba(13, 110, 253, 0.08);
+        background: #ffffff;
+        display: flex;
+        align-items: stretch;
+        border: 1px solid rgba(226, 232, 240, 0.9);
+    }
+    .auth-banner-side {
+        flex: 1;
+        background: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.2) 0%, transparent 60%),
+                    linear-gradient(145deg, #0d6efd 0%, #1e40af 100%);
+        color: #ffffff;
+        padding: 42px 34px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+    }
+    .auth-banner-heading {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 10px;
+        color: #ffffff;
+        line-height: 1.3;
+    }
+    .auth-banner-desc {
+        font-size: 0.92rem;
+        color: rgba(255, 255, 255, 0.88);
+        line-height: 1.55;
+        margin-bottom: 28px;
+    }
+    .auth-feature-list {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    .auth-feature-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        font-size: 0.88rem;
+        color: rgba(255, 255, 255, 0.95);
+    }
+    .auth-feature-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.18);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+        flex-shrink: 0;
+        color: #ffffff;
+    }
+    .auth-banner-footer {
+        margin-top: 28px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.18);
+        font-size: 0.86rem;
+        color: rgba(255, 255, 255, 0.85);
+    }
+    .auth-form-side {
+        flex: 1.2;
+        background: #ffffff;
+        padding: 40px 36px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+    .auth-title {
+        font-size: 1.55rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 6px;
+    }
+    .auth-subtitle {
+        font-size: 0.9rem;
+        color: #64748b;
+        margin-bottom: 24px;
+    }
+    .auth-form-side .form-label {
+        font-size: 0.86rem;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 6px;
+    }
+    .auth-form-side .form-control {
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        padding: 10px 14px;
+    }
+    .auth-form-side .input-group .form-control {
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+    .input-group-text.toggle-password-btn {
+        border: 1px solid #cbd5e1;
+        border-left: 0;
+        border-top-right-radius: 10px;
+        border-bottom-right-radius: 10px;
+        background-color: #ffffff;
+        color: #64748b;
+        cursor: pointer;
+        padding: 10px 14px;
+    }
+    .btn-submit {
+        border-radius: 12px;
+        height: 48px;
+        font-weight: 600;
+        font-size: 1rem;
+    }
+    .auth-divider {
+        position: relative;
+        text-align: center;
+        margin: 22px 0;
+    }
+    .auth-divider::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: #e2e8f0;
+    }
+    .auth-divider span {
+        position: relative;
+        background: #ffffff;
+        padding: 0 14px;
+        font-size: 0.85rem;
+        color: #94a3b8;
+        font-weight: 500;
+    }
+    .btn-google {
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        border-radius: 12px;
+        height: 46px;
+        color: #334155;
+        font-weight: 600;
+        font-size: 0.92rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+    }
+    @media (max-width: 768px) {
+        .auth-card-container { flex-direction: column; }
+        .auth-banner-side, .auth-form-side { padding: 30px 24px; }
+    }
+</style>
+{/styles}
+
+{#content}
+<section class="auth-main">
+    <div class="auth-card-container">
+        <div class="auth-banner-side">
+            <div>
+                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-white bg-opacity-20 text-white small fw-semibold mb-3">
+                    <i class="bi bi-shield-check"></i> Nhà thuốc chính hãng 100%
+                </div>
+                <div class="auth-banner-heading">Chào mừng trở lại!</div>
+                <div class="auth-banner-desc">
+                    Đăng nhập để xem lịch sử mua hàng, theo dõi đơn giao nhanh và nhận tư vấn chuyên môn từ Dược sĩ.
+                </div>
+
+                <div class="auth-feature-list">
+                    <div class="auth-feature-item">
+                        <div class="auth-feature-icon"><i class="bi bi-truck"></i></div>
+                        <div>
+                            <div class="fw-semibold">Giao hàng hỏa tốc trong 2h</div>
+                            <div class="small text-white-50">Cập nhật vị trí đơn hàng realtime đến tận cửa</div>
+                        </div>
+                    </div>
+                    <div class="auth-feature-item">
+                        <div class="auth-feature-icon"><i class="bi bi-heart-pulse"></i></div>
+                        <div>
+                            <div class="fw-semibold">Hồ sơ sức khỏe gia đình</div>
+                            <div class="small text-white-50">Lưu trữ đơn thuốc, cảnh báo tương tác thuốc</div>
+                        </div>
+                    </div>
+                    <div class="auth-feature-item">
+                        <div class="auth-feature-icon"><i class="bi bi-cash-coin"></i></div>
+                        <div>
+                            <div class="fw-semibold">Ưu đãi &amp; Tích điểm thành viên</div>
+                            <div class="small text-white-50">Tích lũy 2% mỗi đơn, đổi voucher hấp dẫn</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="auth-banner-footer">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span>Chưa có tài khoản?</span>
+                    <a href="/register" class="text-white fw-bold text-decoration-underline">Đăng ký ngay <i class="bi bi-arrow-right"></i></a>
+                </div>
+                <div class="small text-white-50 d-flex align-items-center gap-2">
+                    <i class="bi bi-telephone-fill"></i> Tổng đài hỗ trợ: <strong class="text-white">1800 6828</strong> (Miễn cước)
+                </div>
+            </div>
+        </div>
+
+        <div class="auth-form-side">
+            <div class="auth-title">Đăng nhập</div>
+            <div class="auth-subtitle">
+                Vui lòng nhập tên đăng nhập hoặc email và mật khẩu để tiếp tục.
+            </div>
+
+            <div id="login-success-msg" class="alert alert-success py-2 px-3 small fw-semibold mb-3 d-none align-items-center rounded-3">
+                <i class="bi bi-check-circle-fill me-2 fs-6"></i>
+                <span>Đăng ký tài khoản thành công! Vui lòng đăng nhập để tiếp tục.</span>
+            </div>
+
+            <div id="login-error-msg" class="alert alert-danger py-2 px-3 small fw-semibold mb-3 d-none align-items-center rounded-3">
+                <i class="bi bi-exclamation-triangle-fill me-2 fs-6"></i>
+                <span>Đăng nhập thất bại: Tài khoản hoặc mật khẩu không chính xác!</span>
+            </div>
+
+            <form method="post" action="/j_security_check">
+                <div class="mb-3">
+                    <label class="form-label" for="login-identifier">Tên đăng nhập</label>
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="login-identifier"
+                        name="j_username"
+                        placeholder="Nhập tên đăng nhập"
+                        required
+                        autofocus
+                    >
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label mb-0" for="login-password">Mật khẩu</label>
+                    </div>
+                    <div class="input-group">
+                        <input
+                            type="password"
+                            class="form-control"
+                            id="login-password"
+                            name="j_password"
+                            placeholder="••••••••"
+                            required
+                        >
+                        <span class="input-group-text toggle-password-btn" onclick="togglePassword('login-password', this)" title="Ẩn/hiện mật khẩu">
+                            <i class="bi bi-eye-slash"></i>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="remember-me" id="rememberMe" checked>
+                    <label class="form-check-label small text-muted" for="rememberMe">
+                        Ghi nhớ đăng nhập trên thiết bị này
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 btn-submit mb-3">
+                    <i class="bi bi-door-open-fill me-1"></i> Đăng nhập
+                </button>
+
+                <div class="text-center mt-3 small text-muted">
+                    Chưa có tài khoản?
+                    <a href="/register" class="text-primary fw-semibold text-decoration-none">Đăng ký tài khoản mới</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{/content}
+
+{#scripts}
+<script>
+    function togglePassword(inputId, trigger) {
+        const input = document.getElementById(inputId);
+        if (!input) return;
+        const icon = trigger.querySelector('i');
+        if (input.type === 'password') {
+            input.type = 'text';
+            if (icon) {
+                icon.classList.remove('bi-eye-slash');
+                icon.classList.add('bi-eye');
+            }
+        } else {
+            input.type = 'password';
+            if (icon) {
+                icon.classList.remove('bi-eye');
+                icon.classList.add('bi-eye-slash');
+            }
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        if (window.location.search.includes("error")) {
+            const errorMsg = document.getElementById("login-error-msg");
+            if (errorMsg) {
+                errorMsg.classList.remove("d-none");
+                errorMsg.classList.add("d-flex");
+            }
+        }
+        if (window.location.search.includes("registered")) {
+            const successMsg = document.getElementById("login-success-msg");
+            if (successMsg) {
+                successMsg.classList.remove("d-none");
+                successMsg.classList.add("d-flex");
+            }
+        }
+    });
+</script>
+{/scripts}

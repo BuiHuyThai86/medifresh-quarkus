@@ -1,0 +1,105 @@
+{#include layout/client-base}
+
+{#title}MediFresh - Danh mục sản phẩm & Thuốc{/title}
+
+{#styles}
+<link rel="stylesheet" href="/client/css/categories.css">
+{/styles}
+
+{#content}
+<section class="container mt-4">
+  <div class="hero-banner-box py-4 px-4 px-md-5">
+    <div class="row g-4 align-items-center">
+      <div class="col-md-8 text-white">
+        <div class="hero-pill-badge mb-2">
+          <i class="bi bi-capsule"></i>
+          Dược phẩm & Thuốc chính hãng tiêu chuẩn GPP
+        </div>
+        <h1 class="hero-banner-title mb-2 fs-2">Danh mục sản phẩm & Thuốc phổ biến</h1>
+        <p class="mb-0 text-white-50">Lọc nhanh theo nhóm danh mục thuốc hoặc gõ tên sản phẩm bạn muốn tìm kiếm vào thanh tìm kiếm phía trên.</p>
+      </div>
+      <div class="col-md-4 text-md-end text-white-50 d-none d-md-block">
+        <i class="bi bi-prescription2" style="font-size: 4.5rem; opacity: 0.35;"></i>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container mt-4 mb-5">
+  <div class="section-header-row border-bottom pb-3 mb-3">
+    <div class="section-title-large">
+      <i class="bi bi-funnel-fill text-primary"></i>
+      <span>Khám phá sản phẩm</span>
+    </div>
+    <span id="result-count" class="badge bg-primary-subtle text-primary border border-primary-subtle fs-6 px-3 py-1.5 rounded-pill fw-bold">
+      {#if products}{products.size}{#else}0{/if} sản phẩm
+    </span>
+  </div>
+
+  <div class="category-filter-bar mb-4">
+    <a href="/category" class="category-filter-btn {#if selectedCategory == 'all' || selectedCategory == null}active{/if}">
+      <i class="bi bi-stars"></i> Tất cả
+    </a>
+    {#for cat in categories}
+      <a href="/category?category={cat.slug}"
+         class="category-filter-btn {#if selectedCategory == cat.slug}active{/if}"
+         data-cat="{cat.slug}">
+        <i class="bi {cat.icon ?: 'bi-tag'}"></i> {cat.name}
+      </a>
+    {/for}
+  </div>
+
+  <div id="productGrid" class="products-grid-5">
+    {#for p in products}
+      <div class="product-card product-card-wrapper"
+           data-category="{p.categorySlug}"
+           data-name="{p.name}">
+
+        <div class="product-img-box">
+          {#if p.isHot}
+            <span class="product-badge-corner bg-danger text-white">HOT</span>
+          {#else if p.isNew}
+            <span class="product-badge-corner bg-warning text-dark">MỚI</span>
+          {/if}
+
+          <a href="/product/{p.id}" class="d-flex align-items-center justify-content-center h-100 w-100">
+            <img src="/uploads/user/{p.image}" alt="{p.name}" onerror="this.src='https://via.placeholder.com/200?text=No+Image'"/>
+          </a>
+        </div>
+
+        <div class="product-body-content">
+          <a href="/product/{p.id}" class="product-title-link" title="{p.name}">
+            {p.name}
+          </a>
+
+          <div class="product-desc-text">
+            {p.shortDesc}
+          </div>
+
+          <div class="product-bottom-row">
+            <div class="product-price-val">
+              {p.formattedPrice}₫
+            </div>
+
+            <form action="/cart/add" method="post" class="m-0 ajax-cart-form">
+              <input type="hidden" name="id" value="{p.id}">
+              <button type="submit" class="btn btn-primary btn-add-cart-pill">
+                <i class="bi bi-bag-plus"></i> Thêm
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    {/for}
+  </div>
+
+  {#if products.isEmpty()}
+    <div class="empty-state-box my-4">
+      <div class="empty-state-icon"><i class="bi bi-search"></i></div>
+      <div class="fw-bold fs-5 text-dark mb-1">Không tìm thấy sản phẩm nào phù hợp</div>
+      <p class="text-muted small mb-3">Hãy thử xóa bộ lọc hoặc tìm kiếm với từ khóa khác.</p>
+      <a href="/category" class="btn btn-outline-primary btn-sm rounded-pill px-4">Xem lại tất cả danh mục</a>
+    </div>
+  {/if}
+</section>
+{/content}

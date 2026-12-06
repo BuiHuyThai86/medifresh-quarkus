@@ -1,0 +1,711 @@
+{#include layout/client-base}
+
+{#title}{product.name} - Nhà thuốc MediFresh{/title}
+
+{#styles}
+<link rel="stylesheet" href="/client/css/categories.css">
+<style>
+    /* BREADCRUMB */
+    .breadcrumb-item a {
+      color: #64748b;
+      transition: color 0.15s;
+    }
+    .breadcrumb-item a:hover {
+      color: #0d6efd;
+    }
+
+    /* CARD TỔNG QUAN SẢN PHẨM */
+    .product-detail-card {
+      background: #ffffff;
+      border-radius: 1.25rem;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+      overflow: hidden;
+    }
+
+    /* KHUNG HÌNH ẢNH SẢN PHẨM */
+    .product-gallery-box {
+      background-color: #f8fafc;
+      border-radius: 1rem;
+      border: 1px solid #e2e8f0;
+      position: relative;
+      height: 420px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .product-main-img {
+      max-height: 100%;
+      max-width: 100%;
+      object-fit: contain;
+      transition: transform 0.25s ease;
+    }
+    .product-gallery-box:hover .product-main-img {
+      transform: scale(1.03);
+    }
+    .badge-authentic {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      background: #e8f5e9;
+      color: #1b5e20;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 2rem;
+      border: 1px solid #c8e6c9;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      z-index: 2;
+    }
+
+    /* COMMITMENT ICONS */
+    .commit-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.82rem;
+      color: #475569;
+    }
+    .commit-badge i {
+      font-size: 1.25rem;
+      color: #0d6efd;
+    }
+
+    /* THÔNG TIN SẢN PHẨM */
+    .product-title {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.35;
+    }
+    .rating-stars {
+      color: #ffb703;
+      font-size: 0.95rem;
+    }
+
+    /* KHUNG GIÁ PHONG CÁCH LONG CHÂU */
+    .price-box {
+      background: #f0f7ff;
+      border-radius: 0.85rem;
+      padding: 1rem 1.25rem;
+      border: 1px solid #d0e7ff;
+    }
+    .current-price {
+      font-size: 2.15rem;
+      font-weight: 800;
+      color: #0056b3;
+      line-height: 1;
+    }
+    .original-price {
+      font-size: 1.15rem;
+      color: #94a3b8;
+      text-decoration: line-through;
+    }
+    .discount-pill {
+      background-color: #e11d48;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    /* ĐƠN VỊ TÍNH (HỘP, VỈ, VIÊN) */
+    .btn-unit {
+      border-radius: 0.6rem;
+      padding: 0.45rem 1.2rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.15s ease;
+    }
+    .btn-unit.active {
+      background-color: #0d6efd;
+      color: #fff;
+      border-color: #0d6efd;
+      box-shadow: 0 4px 12px rgba(13, 110, 253, 0.25);
+    }
+
+    /* BỘ TĂNG GIẢM SỐ LƯỢNG */
+    .quantity-picker .btn {
+      width: 40px;
+      font-size: 1rem;
+      border-color: #cbd5e1;
+    }
+    .quantity-picker input {
+      border-color: #cbd5e1;
+      font-size: 1.05rem;
+    }
+
+    /* NÚT MUA HÀNG */
+    .btn-buy-now {
+      background: linear-gradient(135deg, #0d6efd 0%, #0056b3 100%);
+      border: none;
+      box-shadow: 0 6px 20px rgba(13, 110, 253, 0.3);
+      transition: all 0.2s ease;
+    }
+    .btn-buy-now:hover {
+      background: linear-gradient(135deg, #0b5ed7 0%, #004494 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(13, 110, 253, 0.4);
+    }
+
+    /* KHỐI ƯU ĐÃI */
+    .promo-box {
+      background-color: #fffbeb;
+      border: 1px dashed #f59e0b;
+      border-radius: 0.75rem;
+    }
+
+    /* STICKY SIDEBAR NAVIGATION */
+    .sticky-nav-card {
+      background: #ffffff;
+      border-radius: 1rem;
+      border: 1px solid rgba(0,0,0,0.06);
+    }
+    .detail-nav-links .nav-link {
+      color: #475569;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 0.7rem 1rem;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+    }
+    .detail-nav-links .nav-link:hover {
+      background-color: #f1f5f9;
+      color: #0d6efd;
+    }
+    .detail-nav-links .nav-link.active {
+      background-color: #e0f2fe;
+      color: #0284c7;
+      font-weight: 700;
+      border-left: 4px solid #0284c7;
+    }
+
+    /* KHUNG THÔNG TIN CHI TIẾT (BÊN PHẢI) */
+    .detail-section-card {
+      background: #ffffff;
+      border-radius: 1rem;
+      border: 1px solid rgba(0,0,0,0.06);
+      padding: 1.75rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.02);
+    }
+    .detail-section-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid #f1f5f9;
+      margin-bottom: 1.25rem;
+    }
+    .detail-section-title i {
+      color: #0d6efd;
+      font-size: 1.4rem;
+    }
+
+    /* THANH MUA HÀNG NỔI (STICKY BOTTOM BAR) */
+    .sticky-bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      box-shadow: 0 -8px 25px rgba(0, 0, 0, 0.08);
+      z-index: 1040;
+      transform: translateY(110%);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .sticky-bottom-bar.show-bar {
+      transform: translateY(0);
+    }
+
+    /* SPECIFICATION TABLE */
+    .spec-table th {
+      width: 25%;
+      color: #64748b;
+      font-weight: 500;
+      font-size: 0.9rem;
+      background-color: #f8fafc;
+    }
+    .spec-table td {
+      color: #1e293b;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+  </style>
+{/styles}
+
+{#content}
+
+<!-- BREADCRUMB -->
+<section class="container py-3">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="/" class="text-decoration-none"><i class="bi bi-house-door-fill me-1"></i>Trang chủ</a></li>
+      <li class="breadcrumb-item"><a href="/category" class="text-decoration-none">Danh mục thuốc & Dược phẩm</a></li>
+      <li class="breadcrumb-item active text-truncate fw-semibold text-dark" aria-current="page" style="max-width: 450px;">{product.name}</li>
+    </ol>
+  </nav>
+</section>
+
+<!-- =========================================================================
+     PHẦN TRÊN: TỔNG QUAN SẢN PHẨM (LONG CHÂU STYLE)
+     ========================================================================= -->
+<section class="container mb-5" id="productOverviewSection">
+  <div class="product-detail-card p-3 p-md-4 p-lg-5">
+    <div class="row g-4 g-lg-5">
+
+      <!-- CỘT TRÁI: HÌNH ẢNH SẢN PHẨM & CAM KẾT -->
+      <div class="col-lg-5">
+        <div class="product-gallery-box mb-3">
+          <span class="badge-authentic">
+            <i class="bi bi-patch-check-fill"></i> Chính hãng 100%
+          </span>
+          {#if product.isHot}
+            <span class="position-absolute top-0 end-0 badge bg-danger m-3 z-1 px-3 py-2 rounded-pill fw-bold">HOT</span>
+          {/if}
+          <img src="/uploads/user/{product.image}"
+               alt="{product.name}"
+               class="product-main-img img-fluid"
+               onerror="this.src='https://via.placeholder.com/400?text=No+Image'"/>
+        </div>
+
+        <!-- CÁC CAM KẾT UY TÍN -->
+        <div class="p-3 bg-light rounded-3 border">
+          <div class="row g-2">
+            <div class="col-6">
+              <div class="commit-badge">
+                <i class="bi bi-lightning-charge-fill"></i>
+                <span>Giao nhanh 2h</span>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="commit-badge">
+                <i class="bi bi-shield-lock-fill"></i>
+                <span>Thuốc chuẩn GPP</span>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="commit-badge">
+                <i class="bi bi-arrow-repeat"></i>
+                <span>Đổi trả 30 ngày</span>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="commit-badge">
+                <i class="bi bi-headset"></i>
+                <span>Dược sĩ tư vấn</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CỘT PHẢI: THÔNG TIN CHI TIẾT & ĐẶT MUA -->
+      <div class="col-lg-7">
+        <!-- Thương hiệu & Nước sản xuất -->
+        <div class="d-flex align-items-center flex-wrap gap-2 text-muted small mb-2">
+          <span>Thương hiệu: <strong class="text-primary">MediFresh Pharma</strong></span>
+          <span>•</span>
+          <span>Xuất xứ: <strong>Việt Nam</strong></span>
+          <span>•</span>
+          <span>Mã SP: <strong class="text-secondary">MF-00{product.id}</strong></span>
+        </div>
+
+        <!-- Tên sản phẩm cỡ to bản, đậm -->
+        <h1 class="product-title mb-2">{product.name}</h1>
+
+        <!-- Đánh giá sao, lượt xem -->
+        <div class="d-flex align-items-center flex-wrap gap-3 mb-3 pb-3 border-bottom">
+          <div class="d-flex align-items-center gap-1">
+            <div class="rating-stars">
+              <i class="bi bi-star-fill"></i>
+              <i class="bi bi-star-fill"></i>
+              <i class="bi bi-star-fill"></i>
+              <i class="bi bi-star-fill"></i>
+              <i class="bi bi-star-fill"></i>
+            </div>
+            <span class="fw-bold ms-1 text-dark">5.0</span>
+            <span class="text-muted small">(128 đánh giá)</span>
+          </div>
+          <span class="text-muted">|</span>
+          <div class="small text-muted">
+            Đã bán: <strong class="text-dark">{#if product.sold}{product.sold}{#else}65{/if}</strong>
+          </div>
+          <span class="text-muted">|</span>
+          <div class="small">
+            Tình trạng: <span class="badge bg-success-subtle text-success fw-bold">Còn hàng</span>
+          </div>
+        </div>
+
+        <!-- Mô tả vắn tắt -->
+        <p class="text-secondary mb-3">{product.shortDesc}</p>
+
+        <!-- KHUNG GIÁ NỔI BẬT PHONG CÁCH LONG CHÂU -->
+        <div class="price-box mb-3">
+          <div class="d-flex align-items-baseline flex-wrap gap-3 mb-1">
+            <span class="current-price">{product.formattedPrice}₫</span>
+            <span class="original-price">{originalPrice ?: product.formattedPrice}₫</span>
+            <span class="discount-pill">-{discountPercent ?: 15}%</span>
+          </div>
+          <div class="small text-muted">
+            <i class="bi bi-info-circle me-1"></i> Giá đã bao gồm thuế VAT & áp dụng khi mua trực tuyến
+          </div>
+        </div>
+
+        <!-- CHỌN ĐƠN VỊ TÍNH -->
+        <div class="mb-3">
+          <label class="form-label fw-semibold text-dark small mb-2">Đơn vị tính:</label>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-unit active"><i class="bi bi-check2-circle me-1"></i>Hộp</button>
+          </div>
+        </div>
+
+        <!-- BỘ TĂNG GIẢM SỐ LƯỢNG -->
+        <div class="mb-4">
+          <label class="form-label fw-semibold text-dark small mb-2">Số lượng:</label>
+          <div class="d-flex align-items-center gap-3">
+            <div class="input-group quantity-picker" style="width: 135px;">
+              <button class="btn btn-outline-secondary btn-qty-minus" type="button"><i class="bi bi-dash-lg"></i></button>
+              <input type="number" id="buyQuantity" class="form-control text-center fw-bold" value="1" min="1" max="{product.quantity ?: 99}">
+              <button class="btn btn-outline-secondary btn-qty-plus" type="button"><i class="bi bi-plus-lg"></i></button>
+            </div>
+            <span class="small text-muted">Kho sẵn: <strong>{product.quantity ?: 50}</strong> sản phẩm</span>
+          </div>
+        </div>
+
+        <!-- NÚT MUA HÀNG CHÍNH -->
+        <form id="mainAddToCartForm" action="/cart/add" method="post" class="mb-2 ajax-cart-form">
+          <input type="hidden" name="id" value="{product.id}">
+          <input type="hidden" name="quantity" id="hiddenFormQuantity" value="1">
+          <input type="hidden" name="unit" id="formUnit" value="Hộp">
+          <button type="submit" class="btn btn-buy-now text-white btn-lg rounded-pill fw-bold w-100 py-3 d-flex align-items-center justify-content-center gap-2">
+            <i class="bi bi-bag-plus-fill fs-5"></i>
+            <span>CHỌN MUA / THÊM VÀO GIỎ HÀNG</span>
+          </button>
+        </form>
+
+        <!-- CẶP NÚT PHỤ: TÌM NHÀ THUỐC & TƯ VẤN -->
+        <div class="row g-2 mb-3">
+          <div class="col-sm-6">
+            <button type="button" class="btn btn-outline-primary rounded-pill fw-semibold w-100 py-2 small" data-bs-toggle="modal" data-bs-target="#pharmacyModal">
+              <i class="bi bi-geo-alt-fill me-1 text-danger"></i> Tìm nhà thuốc gần bạn
+            </button>
+          </div>
+          <div class="col-sm-6">
+            <button type="button" class="btn btn-outline-success rounded-pill fw-semibold w-100 py-2 small" data-bs-toggle="modal" data-bs-target="#consultModal">
+              <i class="bi bi-chat-dots-fill me-1"></i> Tư vấn dược sĩ 24/7
+            </button>
+          </div>
+        </div>
+
+        <!-- KHỐI ƯU ĐÃI / KHUYẾN MẠI ÁP DỤNG -->
+        <div class="promo-box p-3">
+          <div class="d-flex align-items-center gap-2 fw-bold text-dark mb-2">
+            <i class="bi bi-gift-fill text-danger fs-5"></i>
+            <span>Ưu đãi áp dụng khi mua sản phẩm:</span>
+          </div>
+          <ul class="mb-0 ps-3 small text-secondary">
+            <li class="mb-1">Giảm ngay <strong>20.000₫</strong> cho đơn hàng thuốc từ 200.000₫ khi thanh toán trực tuyến.</li>
+            <li class="mb-1"><strong>Miễn phí giao hàng</strong> trong phạm vi 5km cho đơn hàng từ 300.000₫.</li>
+            <li>Tích lũy <strong>2% điểm thưởng MediFresh Club</strong> quy đổi tiền mặt cho đơn hàng tiếp theo.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================================
+     PHẦN DƯỚI: TABS THÔNG TIN THUỐC & DƯỢC PHẨM (STICKY SIDEBAR)
+     ========================================================================= -->
+<section class="container mb-5">
+  <div class="row g-4">
+
+    <!-- CỘT TRÁI: MENU TAB STICKY SIDEBAR -->
+    <div class="col-lg-3">
+      <div class="sticky-nav-card p-3 shadow-sm position-sticky" style="top: 85px;">
+        <div class="fw-bold text-dark fs-6 pb-2 mb-2 border-bottom d-flex align-items-center justify-content-between">
+          <span>Mục lục thông tin</span>
+          <i class="bi bi-list text-muted"></i>
+        </div>
+        <nav class="nav flex-column detail-nav-links gap-1">
+          <a class="nav-link active rounded-2" href="#sec-desc">
+            <i class="bi bi-info-circle me-2"></i> Mô tả sản phẩm
+          </a>
+          <a class="nav-link rounded-2" href="#sec-usage">
+            <i class="bi bi-heart-pulse me-2"></i> Công dụng & Tác dụng
+          </a>
+          <a class="nav-link rounded-2" href="#sec-dosage">
+            <i class="bi bi-capsule me-2"></i> Cách dùng - Liều dùng
+          </a>
+          <a class="nav-link rounded-2" href="#sec-notes">
+            <i class="bi bi-exclamation-triangle me-2"></i> Lưu ý & Chống chỉ định
+          </a>
+          <a class="nav-link rounded-2" href="#sec-storage">
+            <i class="bi bi-box-seam me-2"></i> Bảo quản & Hạn dùng
+          </a>
+        </nav>
+
+        <div class="mt-4 p-3 bg-light rounded-3 text-center border">
+          <div class="small text-muted mb-2">Cần tư vấn thêm về thuốc này?</div>
+          <a href="tel:18006868" class="btn btn-outline-primary btn-sm rounded-pill fw-bold w-100">
+            <i class="bi bi-telephone-fill me-1"></i> Gọi 1800 6868 (Miễn phí)
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- CỘT PHẢI: KHUNG HIỂN THỊ NỘI DUNG CHI TIẾT -->
+    <div class="col-lg-9">
+
+      <!-- MỤC 1: MÔ TẢ SẢN PHẨM -->
+      <div class="detail-section-card" id="sec-desc">
+        <div class="detail-section-title">
+          <i class="bi bi-info-circle"></i>
+          <span>Mô tả sản phẩm</span>
+        </div>
+        <div class="detail-content text-secondary lh-lg">
+          <p class="lead fs-6 text-dark fw-medium">{product.shortDesc}</p>
+          <div class="my-3">
+            {product.detailDesc}
+          </div>
+          <p>Sản phẩm được nghiên cứu và bào chế theo quy chuẩn chất lượng nghiêm ngặt của Bộ Y tế, bảo đảm an toàn dược tính và hiệu quả sinh học tối đa khi đi vào cơ thể.</p>
+
+          <!-- Bảng tóm tắt thông số -->
+          <div class="table-responsive mt-3">
+            <table class="table table-bordered spec-table mb-0">
+              <tbody>
+                <tr>
+                  <th>Tên sản phẩm</th>
+                  <td>{product.name}</td>
+                </tr>
+                <tr>
+                  <th>Dạng bào chế</th>
+                  <td>Viên nén / Viên sủi / Hỗn dịch uống</td>
+                </tr>
+                <tr>
+                  <th>Quy cách đóng gói</th>
+                  <td>Hộp / Vỉ tiêu chuẩn nhà sản xuất</td>
+                </tr>
+                <tr>
+                  <th>Số đăng ký lưu hành</th>
+                  <td>VD-28492-18 (Cục Quản lý Dược)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- MỤC 2: CÔNG DỤNG & TÁC DỤNG -->
+      <div class="detail-section-card" id="sec-usage">
+        <div class="detail-section-title">
+          <i class="bi bi-heart-pulse"></i>
+          <span>Công dụng & Tác dụng chính</span>
+        </div>
+        <div class="detail-content text-secondary lh-lg">
+          <p>Sản phẩm đem lại nhiều lợi ích thiết thực cho sức khỏe người sử dụng:</p>
+          <ul class="ps-3 mb-3">
+            <li class="mb-2">Hỗ trợ làm giảm nhanh các triệu chứng khó chịu, cải thiện thể trạng và tăng cường sức đề kháng.</li>
+            <li class="mb-2">Bổ sung hoạt chất thiết yếu cho các cơ quan, thúc đẩy quá trình hồi phục tự nhiên của cơ thể.</li>
+            <li class="mb-2">Duy trì sự cân bằng vi chất, giúp cơ thể dẻo dai và hạn chế nguy cơ tái phát.</li>
+            <li>Được tin dùng bởi các bác sĩ và chuyên gia y tế tại các cơ sở khám chữa bệnh uy tín.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- MỤC 3: CÁCH DÙNG & LIỀU LƯỢNG -->
+      <div class="detail-section-card" id="sec-dosage">
+        <div class="detail-section-title">
+          <i class="bi bi-capsule"></i>
+          <span>Cách dùng & Liều lượng khuyến cáo</span>
+        </div>
+        <div class="detail-content text-secondary lh-lg">
+          <h6 class="fw-bold text-dark mb-2">Cách dùng:</h6>
+          <p class="mb-3">Uống trực tiếp với lượng nước vừa đủ (khoảng 150 - 200ml nước lọc ấm). Nên sử dụng sau bữa ăn khoảng 30 phút hoặc theo đúng chỉ dẫn của bác sĩ / dược sĩ chuyên môn.</p>
+
+          <h6 class="fw-bold text-dark mb-2">Liều lượng khuyến cáo:</h6>
+          <ul class="ps-3 mb-0">
+            <li class="mb-2"><strong>Người lớn và trẻ em trên 12 tuổi:</strong> Dùng 1 - 2 lần mỗi ngày, mỗi lần 1 đơn vị tiêu chuẩn.</li>
+            <li class="mb-2"><strong>Trẻ em từ 6 - 12 tuổi:</strong> Dùng 1 lần mỗi ngày, hoặc tham khảo ý kiến nhân viên y tế trước khi dùng.</li>
+            <li><strong>Không tự ý tăng liều</strong> vượt quá liều lượng quy định trên tờ hướng dẫn sử dụng kèm theo.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- MỤC 4: LƯU Ý & CHỐNG CHỈ ĐỊNH -->
+      <div class="detail-section-card" id="sec-notes">
+        <div class="detail-section-title">
+          <i class="bi bi-exclamation-triangle text-warning"></i>
+          <span>Lưu ý & Chống chỉ định</span>
+        </div>
+        <div class="detail-content text-secondary lh-lg">
+          <div class="alert alert-warning border-0 d-flex gap-3 align-items-start mb-3">
+            <i class="bi bi-exclamation-circle-fill text-warning fs-4 flex-shrink-0"></i>
+            <div>
+              <strong>Thận trọng khi sử dụng:</strong>
+              <div>Đọc kỹ hướng dẫn sử dụng trước khi dùng. Để xa tầm tay trẻ em. Không dùng sản phẩm khi đã quá hạn sử dụng ghi trên bao bì hoặc có dấu hiệu mốc, đổi màu, chảy nước.</div>
+            </div>
+          </div>
+          <ul class="ps-3 mb-0">
+            <li class="mb-2">Chống chỉ định đối với người mẫn cảm hoặc dị ứng với bất kỳ thành phần nào của thuốc.</li>
+            <li class="mb-2">Phụ nữ đang mang thai hoặc cho con bú cần hỏi ý kiến bác sĩ chuyên khoa trước khi bắt đầu sử dụng.</li>
+            <li>Thông báo ngay cho bác sĩ hoặc đến cơ sở y tế gần nhất nếu gặp phải bất kỳ phản ứng phụ bất thường nào.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- MỤC 5: BẢO QUẢN & HẠN DÙNG -->
+      <div class="detail-section-card" id="sec-storage">
+        <div class="detail-section-title">
+          <i class="bi bi-box-seam"></i>
+          <span>Bảo quản & Hạn sử dụng</span>
+        </div>
+        <div class="detail-content text-secondary lh-lg">
+          <ul class="ps-3 mb-0">
+            <li class="mb-2">Bảo quản ở nơi khô ráo, thoáng mát, nhiệt độ phòng dưới 30°C.</li>
+            <li class="mb-2">Tránh tiếp xúc trực tiếp với ánh nắng mặt trời và nơi có độ ẩm cao.</li>
+            <li>Hạn sử dụng: 36 tháng kể từ ngày sản xuất (Xem chi tiết Ngày sản xuất và Hạn sử dụng in trên vỏ hộp).</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- =========================================================================
+     SẢN PHẨM TƯƠNG TỰ / GỢI Ý MUA KÈM
+     ========================================================================= -->
+{#if relatedProducts && relatedProducts.size > 0}
+<section class="container mb-5">
+  <div class="section-header-row border-bottom pb-3 mb-3">
+    <div class="section-title-large">
+      <i class="bi bi-capsule-pill text-primary"></i>
+      <span>Sản phẩm tương tự bạn có thể quan tâm</span>
+    </div>
+  </div>
+  <div class="row g-3 g-md-4">
+    {#for rp in relatedProducts}
+      <div class="col-6 col-md-4 col-lg-3">
+        <div class="product-card">
+          <div class="product-img-box">
+            <a href="/product/{rp.id}" class="d-flex align-items-center justify-content-center h-100 w-100">
+              <img src="/uploads/user/{rp.image}" alt="{rp.name}" onerror="this.src='https://via.placeholder.com/200?text=No+Image'"/>
+            </a>
+          </div>
+          <div class="product-body-content">
+            <a href="/product/{rp.id}" class="product-title-link" title="{rp.name}">
+              {rp.name}
+            </a>
+            <div class="product-desc-text">
+              {rp.shortDesc}
+            </div>
+            <div class="product-bottom-row">
+              <div class="product-price-val">
+                {rp.formattedPrice}₫
+              </div>
+              <form action="/cart/add" method="post" class="m-0 ajax-cart-form">
+                <input type="hidden" name="id" value="{rp.id}">
+                <button type="submit" class="btn btn-primary btn-add-cart-pill">
+                  <i class="bi bi-bag-plus"></i> Thêm
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    {/for}
+  </div>
+</section>
+{/if}
+
+<!-- =========================================================================
+     THANH MUA HÀNG NỔI (STICKY BOTTOM BAR)
+     ========================================================================= -->
+<div id="stickyBottomBar" class="sticky-bottom-bar shadow-lg">
+  <div class="container py-2">
+    <div class="d-flex align-items-center justify-content-between gap-3">
+      <!-- Ảnh & Tên thuốc -->
+      <div class="d-flex align-items-center gap-3 overflow-hidden">
+        <img src="/uploads/user/{product.image}"
+             class="rounded border bg-white flex-shrink-0"
+             style="width: 52px; height: 52px; object-fit: contain;"
+             alt="{product.name}"
+             onerror="this.src='https://via.placeholder.com/80?text=No+Image'"/>
+        <div class="text-truncate">
+          <div class="fw-bold text-dark text-truncate" style="max-width: 460px;">{product.name}</div>
+          <div class="d-flex align-items-baseline gap-2">
+            <span class="text-primary fw-bolder fs-5">{product.formattedPrice}₫</span>
+            <small class="text-muted text-decoration-line-through small">{originalPrice}₫</small>
+            <span class="badge bg-danger rounded-pill px-2 py-0" style="font-size: 0.72rem;">-{discountPercent}%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bộ số lượng & Nút chọn mua nhanh -->
+      <div class="d-flex align-items-center gap-2 gap-md-3 flex-shrink-0">
+        <div class="input-group input-group-sm quantity-picker d-none d-md-flex" style="width: 110px;">
+          <button class="btn btn-outline-secondary btn-sticky-minus" type="button"><i class="bi bi-dash"></i></button>
+          <input type="number" id="stickyQuantity" class="form-control text-center fw-bold" value="1" min="1" max="{product.quantity ?: 99}">
+          <button class="btn btn-outline-secondary btn-sticky-plus" type="button"><i class="bi bi-plus"></i></button>
+        </div>
+        <button type="button" class="btn btn-primary rounded-pill fw-bold px-4 py-2 d-flex align-items-center gap-1 shadow-sm" onclick="triggerMainAddToCart()">
+          <i class="bi bi-bag-plus-fill"></i>
+          <span>Chọn mua</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TÌM NHÀ THUỐC -->
+<div class="modal fade" id="pharmacyModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold text-dark"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Nhà thuốc MediFresh gần bạn</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-secondary small">Sản phẩm <strong>{product.name}</strong> hiện đang còn hàng tại các điểm nhà thuốc sau:</p>
+        <div class="list-group list-group-flush small">
+          <div class="list-group-item px-0 py-2">
+            <div class="fw-bold text-dark">MediFresh Cầu Giấy</div>
+            <div class="text-muted">136 Cầu Giấy, P. Quan Hoa, Cầu Giấy, Hà Nội</div>
+            <span class="badge bg-success-subtle text-success mt-1">Còn hàng</span>
+          </div>
+          <div class="list-group-item px-0 py-2">
+            <div class="fw-bold text-dark">MediFresh Đống Đa</div>
+            <div class="text-muted">254 Tôn Đức Thắng, P. Hàng Bột, Đống Đa, Hà Nội</div>
+            <span class="badge bg-success-subtle text-success mt-1">Còn hàng</span>
+          </div>
+          <div class="list-group-item px-0 py-2">
+            <div class="fw-bold text-dark">MediFresh Bắc Từ Liêm</div>
+            <div class="text-muted">298 Đ. Cầu Diễn, Minh Khai, Bắc Từ Liêm, Hà Nội</div>
+            <span class="badge bg-success-subtle text-success mt-1">Còn hàng</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+{/content}
+
+{#scripts}
+<script src="/client/js/product-detail.js"></script>
+{/scripts}
+
