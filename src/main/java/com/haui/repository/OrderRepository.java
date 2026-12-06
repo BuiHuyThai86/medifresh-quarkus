@@ -33,7 +33,7 @@ public class OrderRepository implements PanacheRepositoryBase<Order, Long> {
     }
 
     public List<Order> findAllCompletedDesc() {
-        return list("UPPER(status) IN ('COMPLETED', 'DELIVERED', 'HOÀN THÀNH') ORDER BY id DESC");
+        return list("UPPER(status) = 'COMPLETED' ORDER BY id DESC");
     }
 
     public List<Order> findByUserIdOrderedDesc(Integer userId) {

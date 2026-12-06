@@ -416,7 +416,7 @@
                                 <div class="modal-body">
                                     <div class="mb-3">
                                         <label class="form-label fw-semibold">Trạng thái hiện tại:</label>
-                                        <div class="alert alert-info py-2 fw-semibold">
+                                        <div class="alert alert-info py-2 fw-semibold mb-0">
                                             {#if order.status == 'PENDING'}<i class="bi bi-clock-history me-1"></i> Chờ xử lý
                                             {#else if order.status == 'PROCESSING'}<i class="bi bi-arrow-repeat me-1"></i> Đang xử lý
                                             {#else if order.status == 'COMPLETED'}<i class="bi bi-check-circle-fill me-1 text-success"></i> Hoàn thành
@@ -425,30 +425,49 @@
                                             {/if}
                                         </div>
                                     </div>
-                                    <div class="mb-3">
-                                        <label class="form-label fw-semibold">Chọn trạng thái mới:</label>
-                                        <select name="status" class="form-select" required>
-                                            {#if order.status == 'PENDING'}
-                                                <option value="PROCESSING" selected>Đang xử lý</option>
-                                                <option value="COMPLETED">Hoàn thành</option>
-                                                <option value="CANCELLED">Đã hủy</option>
-                                            {#else if order.status == 'PROCESSING'}
-                                                <option value="COMPLETED" selected>Hoàn thành</option>
-                                                <option value="CANCELLED">Đã hủy</option>
-                                            {#else}
-                                                <option value="COMPLETED">Hoàn thành</option>
-                                                <option value="CANCELLED">Đã hủy</option>
-                                            {/if}
-                                        </select>
-                                    </div>
-                                    <div class="alert alert-warning small">
-                                        <i class="bi bi-info-circle me-1"></i>
-                                        Thao tác này sẽ thay đổi trạng thái đơn hàng #{order.id}
-                                    </div>
+                                    {#if order.status == 'PENDING' || order.status == 'PROCESSING'}
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold">Chọn trạng thái mới:</label>
+                                            <select name="status"
+                                                    class="form-select status-transition-select"
+                                                    data-order-id="{order.id}"
+                                                    required>
+                                                {#if order.status == 'PENDING'}
+                                                    <option value="PROCESSING" selected>Đang xử lý</option>
+                                                    <option value="CANCELLED">Đã hủy</option>
+                                                {#else if order.status == 'PROCESSING'}
+                                                    <option value="COMPLETED" selected>Hoàn thành</option>
+                                                    <option value="CANCELLED">Đã hủy</option>
+                                                {/if}
+                                            </select>
+                                        </div>
+                                        <div class="mb-3 d-none" id="cancelReasonGroup{order.id}">
+                                            <label for="cancelReasonInput{order.id}" class="form-label fw-semibold text-danger">
+                                                Lý do hủy đơn <span class="text-danger">*</span>
+                                            </label>
+                                            <textarea name="cancelReason"
+                                                      id="cancelReasonInput{order.id}"
+                                                      class="form-control border-danger-subtle"
+                                                      rows="3"
+                                                      maxlength="500"
+                                                      placeholder="Nhập lý do hủy đơn hàng (bắt buộc)..."></textarea>
+                                        </div>
+                                        <div class="alert alert-warning small mb-0" id="statusWarningBox{order.id}">
+                                            <i class="bi bi-info-circle me-1"></i>
+                                            <span id="statusWarningText{order.id}">Thao tác này sẽ chuyển đơn hàng #{order.id} sang trạng thái Đang xử lý.</span>
+                                        </div>
+                                    {#else}
+                                        <div class="alert alert-danger small mb-0">
+                                            <i class="bi bi-lock-fill me-1"></i>
+                                            Đơn hàng đã chốt, không thể thay đổi trạng thái.
+                                        </div>
+                                    {/if}
                                 </div>
                                 <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                                    <button type="submit" class="btn btn-primary">Cập nhật</button>
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                                    {#if order.status == 'PENDING' || order.status == 'PROCESSING'}
+                                        <button type="submit" class="btn btn-primary" id="statusSubmitBtn{order.id}">Cập nhật</button>
+                                    {/if}
                                 </div>
                             </form>
                         </div>
@@ -459,119 +478,409 @@
                     <div class="modal-dialog modal-dialog-centered">
                         <div class="modal-content">
                             <div class="modal-header">
-                                <h5 class="modal-title">Xác nhận hủy đơn hàng</h5>
+                                <h5 class="modal-title text-danger fw-bold">
+                                    <i class="bi bi-exclamation-triangle-fill me-2"></i>Xác nhận hủy đơn hàng
+                                </h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                             </div>
-                            <div class="modal-body">
-                                <div class="text-center mb-3">
-                                    <i class="bi bi-exclamation-triangle text-warning fs-1"></i>
+                            <form action="/admin/orders/{order.id}/delete" method="post">
+                                <div class="modal-body">
+                                    <p class="mb-3">
+                                        Bạn có chắc muốn hủy đơn hàng <strong>#{order.id}</strong> không?
+                                    </p>
+                                    <div class="mb-3">
+                                        <label for="quickCancelReason{order.id}" class="form-label fw-semibold text-danger">
+                                            Lý do hủy đơn <span class="text-danger">*</span>
+                                        </label>
+                                        <textarea name="cancelReason"
+                                                  id="quickCancelReason{order.id}"
+                                                  class="form-control border-danger-subtle"
+                                                  rows="3"
+                                                  maxlength="500"
+                                                  required
+                                                  placeholder="Nhập lý do hủy đơn hàng (bắt buộc)..."></textarea>
+                                    </div>
+                                    <div class="alert alert-danger small mb-0">
+                                        <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                                        <strong>Hành động này không thể hoàn tác sau khi xác nhận.</strong> Số lượng tồn kho của các sản phẩm trong đơn sẽ được tự động hoàn lại.
+                                    </div>
                                 </div>
-                                <p class="text-center">
-                                    Bạn có chắc muốn hủy đơn hàng <strong>#{order.id}</strong> không?
-                                </p>
-                                <div class="alert alert-warning small">
-                                    <i class="bi bi-info-circle me-1"></i>
-                                    Thao tác này không thể hoàn tác. Đơn hàng sẽ được đánh dấu là "Đã hủy".
-                                </div>
-                            </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                                    <i class="bi bi-x me-1"></i>Hủy bỏ
-                                </button>
-                                <form action="/admin/orders/{order.id}/delete" method="post" class="d-inline">
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                        <i class="bi bi-x me-1"></i>Hủy bỏ
+                                    </button>
                                     <button type="submit" class="btn btn-danger">
                                         <i class="bi bi-check me-1"></i>Xác nhận hủy
                                     </button>
-                                </form>
-                            </div>
+                                </div>
+                            </form>
                         </div>
                     </div>
                 </div>
             {/for}
         {/if}
 
-<div class="modal fade" id="createOrderModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
+<div class="modal fade" id="createOrderModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Tạo đơn hàng mới</h5>
+                <h5 class="modal-title fw-bold"><i class="bi bi-cart-plus me-2 text-primary"></i>Tạo đơn hàng mới</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form action="/admin/orders/create" method="post">
+            <form action="/admin/orders/create" method="post" id="createOrderForm">
                 <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Khách hàng</label>
-                        <select name="userId" class="form-select" required>
-                            <option value="">Chọn khách hàng...</option>
-                            {#if users}
-                                {#for u in users}
-                                    <option value="{u.id}">{u.fullName} - {u.phone}</option>
-                                {/for}
-                            {/if}
-                        </select>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Khách hàng <span class="text-danger">*</span></label>
+                            <select name="userId" id="createOrderUserSelect" class="form-select" required>
+                                <option value="">Chọn khách hàng...</option>
+                                {#if users}
+                                    {#for u in users}
+                                        <option value="{u.id}"
+                                                data-phone="{u.phone ?: ''}"
+                                                data-address="{u.address ?: ''}">
+                                            {u.fullName} - {u.phone ?: 'Chưa có SĐT'}
+                                        </option>
+                                    {/for}
+                                {/if}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Số điện thoại nhận hàng <span class="text-danger">*</span></label>
+                            <input type="text" name="customerPhone" id="createCustomerPhone" class="form-control" placeholder="Nhập số điện thoại..." required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Địa chỉ giao hàng <span class="text-danger">*</span></label>
+                            <input type="text" name="shippingAddress" id="createShippingAddress" class="form-control" placeholder="Nhập địa chỉ giao hàng..." required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Phương thức thanh toán</label>
+                            <select name="paymentMethod" id="createPaymentMethod" class="form-select">
+                                <option value="COD" selected>Tiền mặt / COD</option>
+                                <option value="BANK_TRANSFER">Chuyển khoản</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Trạng thái</label>
+                            <select name="status" id="createOrderStatus" class="form-select" required>
+                                <option value="PENDING" selected>Chờ xử lý</option>
+                                <option value="PROCESSING">Đang xử lý</option>
+                                <option value="COMPLETED">Hoàn thành</option>
+                            </select>
+                        </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Trạng thái</label>
-                        <select name="status" class="form-select" required>
-                            <option value="PENDING">Chờ xử lý</option>
-                            <option value="PROCESSING">Đang xử lý</option>
-                            <option value="COMPLETED">Hoàn thành</option>
-                        </select>
+
+                    <div class="border rounded-3 p-3 bg-light-subtle mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label fw-semibold mb-0">Danh sách sản phẩm <span class="text-danger">*</span></label>
+                            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fw-semibold" id="addCreateOrderItemBtn">
+                                <i class="bi bi-plus-circle me-1"></i> Thêm sản phẩm
+                            </button>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-2 bg-white rounded border">
+                                <thead class="table-light small text-secondary">
+                                <tr>
+                                    <th style="min-width: 240px;">Thuốc / Sản phẩm</th>
+                                    <th class="text-end" style="width: 105px;">Đơn giá</th>
+                                    <th class="text-center" style="width: 100px;">Số lượng</th>
+                                    <th class="text-end" style="width: 120px;">Thành tiền</th>
+                                    <th class="text-center" style="width: 50px;">Xóa</th>
+                                </tr>
+                                </thead>
+                                <tbody id="createOrderItemsBody"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-between align-items-center pt-2 border-top">
+                            <div class="small text-muted">
+                                Tổng số lượng: <strong id="createOrderTotalQty">0</strong> sản phẩm
+                            </div>
+                            <div class="fs-6 fw-bold">
+                                Tổng tiền đơn hàng: <span class="text-danger fs-5" id="createOrderTotalAmount">0₫</span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="mb-3">
+
+                    <div class="mb-0">
                         <label class="form-label fw-semibold">Ghi chú</label>
-                        <textarea name="note" class="form-control" rows="3" placeholder="Nhập ghi chú..."></textarea>
+                        <textarea name="note" class="form-control" rows="2" placeholder="Nhập ghi chú đơn hàng (nếu có)..."></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
-                    <button type="submit" class="btn btn-primary">Tạo đơn</button>
+                    <button type="submit" class="btn btn-primary fw-semibold" id="createOrderSubmitBtn" disabled>
+                        <i class="bi bi-check-circle me-1"></i> Tạo đơn
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 </div>
+
+<template id="createOrderProductOptionsTemplate">
+    <option value="">-- Chọn thuốc / sản phẩm --</option>
+    {#if products}
+        {#for p in products}
+            <option value="{p.id}"
+                    data-price="{p.price ?: 0}"
+                    data-stock="{p.quantity ?: 0}"
+                    {#if p.quantity == null || p.quantity <= 0}disabled{/if}>
+                {p.name} - {p.formattedPrice}₫ (Tồn: {p.quantity ?: 0})
+            </option>
+        {/for}
+    {/if}
+</template>
 {/content}
 
 {#scripts}
 <script>
+    function syncStatusModalState(selectEl) {
+        if (!selectEl) return;
+        const orderId = selectEl.getAttribute('data-order-id');
+        const value = selectEl.value;
+        const reasonGroup = document.getElementById('cancelReasonGroup' + orderId);
+        const reasonInput = document.getElementById('cancelReasonInput' + orderId);
+        const warningBox = document.getElementById('statusWarningBox' + orderId);
+        const warningText = document.getElementById('statusWarningText' + orderId);
+        const submitBtn = document.getElementById('statusSubmitBtn' + orderId);
+
+        if (value === 'CANCELLED') {
+            if (reasonGroup) reasonGroup.classList.remove('d-none');
+            if (reasonInput) reasonInput.required = true;
+            if (warningBox) {
+                warningBox.className = 'alert alert-danger small mb-0';
+                warningBox.querySelector('i').className = 'bi bi-exclamation-triangle-fill me-1';
+            }
+            if (warningText) {
+                warningText.textContent = 'Hành động này không thể hoàn tác sau khi xác nhận. Tồn kho các sản phẩm trong đơn #' + orderId + ' sẽ được tự động hoàn lại.';
+            }
+            if (submitBtn) submitBtn.className = 'btn btn-danger';
+        } else if (value === 'COMPLETED') {
+            if (reasonGroup) reasonGroup.classList.add('d-none');
+            if (reasonInput) reasonInput.required = false;
+            if (warningBox) {
+                warningBox.className = 'alert alert-danger small mb-0';
+                warningBox.querySelector('i').className = 'bi bi-exclamation-triangle-fill me-1';
+            }
+            if (warningText) {
+                warningText.textContent = 'Hành động này không thể hoàn tác sau khi xác nhận. Đơn hàng #' + orderId + ' sẽ được chốt hoàn thành và ghi nhận doanh thu.';
+            }
+            if (submitBtn) submitBtn.className = 'btn btn-success';
+        } else {
+            if (reasonGroup) reasonGroup.classList.add('d-none');
+            if (reasonInput) reasonInput.required = false;
+            if (warningBox) {
+                warningBox.className = 'alert alert-warning small mb-0';
+                warningBox.querySelector('i').className = 'bi bi-info-circle me-1';
+            }
+            if (warningText) {
+                warningText.textContent = 'Đơn hàng #' + orderId + ' sẽ chuyển sang trạng thái Đang xử lý.';
+            }
+            if (submitBtn) submitBtn.className = 'btn btn-primary';
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.status-transition-select').forEach(function(selectEl) {
+            syncStatusModalState(selectEl);
+            selectEl.addEventListener('change', function() {
+                syncStatusModalState(this);
+            });
+        });
+
         const urlParams = new URLSearchParams(window.location.search);
 
         if (urlParams.has('updated')) showNotification('Cập nhật thành công!', 'success');
         if (urlParams.has('created')) showNotification('Tạo đơn hàng thành công!', 'success');
-        if (urlParams.has('deleted')) showNotification('Đã hủy đơn hàng!', 'success');
+        if (urlParams.has('deleted')) showNotification('Đã hủy đơn hàng và hoàn tồn kho!', 'success');
         if (urlParams.has('status_updated')) showNotification('Cập nhật trạng thái thành công!', 'success');
-        if (urlParams.has('error')) showNotification('Có lỗi xảy ra: ' + urlParams.get('error'), 'danger');
+        if (urlParams.has('error')) {
+            showNotification(urlParams.get('error'), 'danger');
+            const orderId = urlParams.get('orderId');
+            const cancelOrderId = urlParams.get('cancelOrderId');
+            if (orderId) {
+                const modalEl = document.getElementById('statusModal' + orderId);
+                if (modalEl) new bootstrap.Modal(modalEl).show();
+            } else if (cancelOrderId) {
+                const modalEl = document.getElementById('cancelModal' + cancelOrderId);
+                if (modalEl) new bootstrap.Modal(modalEl).show();
+            }
+        }
     });
 
     function showNotification(message, type) {
         const alert = document.createElement('div');
         alert.className = 'alert alert-' + type + ' position-fixed top-0 end-0 m-3 shadow';
-        alert.style.zIndex = '1050';
+        alert.style.zIndex = '1060';
 
         const iconClass = type === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-circle-fill';
-        alert.innerHTML =
-            '<div class="d-flex align-items-center px-2 py-1">' +
-            '<i class="bi ' + iconClass + ' me-2 fs-5"></i>' +
-            '<span>' + message + '</span>' +
-            '</div>';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'd-flex align-items-center px-2 py-1';
+        const icon = document.createElement('i');
+        icon.className = 'bi ' + iconClass + ' me-2 fs-5';
+        const textSpan = document.createElement('span');
+        textSpan.textContent = message;
+        wrapper.appendChild(icon);
+        wrapper.appendChild(textSpan);
+        alert.appendChild(wrapper);
 
         document.body.appendChild(alert);
-        setTimeout(() => { alert.remove(); }, 3000);
+        setTimeout(() => { alert.remove(); }, 4000);
     }
 
-    document.addEventListener('DOMContentLoaded', function() {
-        const urlParams = new URLSearchParams(window.location.search);
-        const error = urlParams.get('error');
+    (function initCreateOrderModal() {
+        const modalEl = document.getElementById('createOrderModal');
+        const formEl = document.getElementById('createOrderForm');
+        const userSelect = document.getElementById('createOrderUserSelect');
+        const phoneInput = document.getElementById('createCustomerPhone');
+        const addressInput = document.getElementById('createShippingAddress');
+        const itemsBody = document.getElementById('createOrderItemsBody');
+        const addItemBtn = document.getElementById('addCreateOrderItemBtn');
+        const totalQtyEl = document.getElementById('createOrderTotalQty');
+        const totalAmountEl = document.getElementById('createOrderTotalAmount');
+        const submitBtn = document.getElementById('createOrderSubmitBtn');
+        const optionsTemplate = document.getElementById('createOrderProductOptionsTemplate');
 
-        if (error) {
-            const orderId = urlParams.get('orderId');
-            if (orderId) {
-                const modal = new bootstrap.Modal(document.getElementById('statusModal' + orderId));
-                modal.show();
+        if (!modalEl || !itemsBody || !optionsTemplate) return;
+
+        function formatVnd(amount) {
+            return Math.round(amount || 0).toLocaleString('en-US') + '₫';
+        }
+
+        function updateOrderTotalsAndState() {
+            const rows = itemsBody.querySelectorAll('tr.order-item-row');
+            let totalQty = 0;
+            let totalAmount = 0;
+            let validProductCount = 0;
+            let hasStockError = false;
+
+            rows.forEach(function(row) {
+                const selectEl = row.querySelector('.order-product-select');
+                const qtyInput = row.querySelector('.order-qty-input');
+                const unitPriceEl = row.querySelector('.order-unit-price');
+                const lineTotalEl = row.querySelector('.order-line-total');
+                const stockMsgEl = row.querySelector('.order-stock-msg');
+
+                const opt = selectEl && selectEl.selectedOptions ? selectEl.selectedOptions[0] : null;
+                const productId = selectEl ? selectEl.value : '';
+                const price = opt ? parseFloat(opt.getAttribute('data-price') || '0') : 0;
+                const stock = opt ? parseInt(opt.getAttribute('data-stock') || '0', 10) : 0;
+                const qty = qtyInput ? parseInt(qtyInput.value || '0', 10) : 0;
+
+                if (productId) {
+                    if (qtyInput) qtyInput.max = stock > 0 ? String(stock) : '1';
+                    if (unitPriceEl) unitPriceEl.textContent = formatVnd(price);
+
+                    if (qty > stock) {
+                        hasStockError = true;
+                        if (qtyInput) qtyInput.classList.add('is-invalid');
+                        if (stockMsgEl) {
+                            stockMsgEl.textContent = 'Tồn kho chỉ còn ' + stock;
+                            stockMsgEl.classList.remove('d-none');
+                        }
+                    } else {
+                        if (qtyInput) qtyInput.classList.remove('is-invalid');
+                        if (stockMsgEl) stockMsgEl.classList.add('d-none');
+                    }
+
+                    if (qty > 0) {
+                        const lineTotal = price * qty;
+                        if (lineTotalEl) lineTotalEl.textContent = formatVnd(lineTotal);
+                        totalQty += qty;
+                        totalAmount += lineTotal;
+                        validProductCount++;
+                    } else {
+                        if (lineTotalEl) lineTotalEl.textContent = '0₫';
+                        hasStockError = true;
+                    }
+                } else {
+                    if (unitPriceEl) unitPriceEl.textContent = '0₫';
+                    if (lineTotalEl) lineTotalEl.textContent = '0₫';
+                    if (qtyInput) qtyInput.classList.remove('is-invalid');
+                    if (stockMsgEl) stockMsgEl.classList.add('d-none');
+                }
+            });
+
+            if (totalQtyEl) totalQtyEl.textContent = String(totalQty);
+            if (totalAmountEl) totalAmountEl.textContent = formatVnd(totalAmount);
+
+            const hasCustomer = Boolean(userSelect && userSelect.value);
+            if (submitBtn) {
+                submitBtn.disabled = !(hasCustomer && validProductCount > 0 && !hasStockError);
             }
         }
-    });
+
+        function createProductRow() {
+            const tr = document.createElement('tr');
+            tr.className = 'order-item-row';
+            tr.innerHTML =
+                '<td>' +
+                    '<select name="productIds" class="form-select form-select-sm order-product-select" required></select>' +
+                '</td>' +
+                '<td class="text-end text-muted small order-unit-price">0₫</td>' +
+                '<td class="text-center">' +
+                    '<input type="number" name="quantities" class="form-control form-control-sm text-center order-qty-input" min="1" value="1" required>' +
+                    '<div class="text-danger small mt-1 d-none order-stock-msg" style="font-size:0.72rem;"></div>' +
+                '</td>' +
+                '<td class="text-end fw-semibold text-dark small order-line-total">0₫</td>' +
+                '<td class="text-center">' +
+                    '<button type="button" class="btn btn-sm btn-outline-danger border-0 remove-order-item-btn" title="Xóa dòng">' +
+                        '<i class="bi bi-trash"></i>' +
+                    '</button>' +
+                '</td>';
+
+            const selectEl = tr.querySelector('.order-product-select');
+            selectEl.innerHTML = optionsTemplate.innerHTML;
+            const qtyInput = tr.querySelector('.order-qty-input');
+            const removeBtn = tr.querySelector('.remove-order-item-btn');
+
+            selectEl.addEventListener('change', updateOrderTotalsAndState);
+            qtyInput.addEventListener('input', updateOrderTotalsAndState);
+            removeBtn.addEventListener('click', function() {
+                tr.remove();
+                updateOrderTotalsAndState();
+            });
+
+            itemsBody.appendChild(tr);
+            updateOrderTotalsAndState();
+        }
+
+        if (userSelect) {
+            userSelect.addEventListener('change', function() {
+                const selectedOpt = userSelect.selectedOptions ? userSelect.selectedOptions[0] : null;
+                if (selectedOpt && userSelect.value) {
+                    if (phoneInput) phoneInput.value = selectedOpt.getAttribute('data-phone') || '';
+                    if (addressInput) addressInput.value = selectedOpt.getAttribute('data-address') || '';
+                } else {
+                    if (phoneInput) phoneInput.value = '';
+                    if (addressInput) addressInput.value = '';
+                }
+                updateOrderTotalsAndState();
+            });
+        }
+
+        if (addItemBtn) {
+            addItemBtn.addEventListener('click', createProductRow);
+        }
+
+        modalEl.addEventListener('show.bs.modal', function() {
+            if (itemsBody.querySelectorAll('tr.order-item-row').length === 0) {
+                createProductRow();
+            } else {
+                updateOrderTotalsAndState();
+            }
+        });
+
+        if (formEl) {
+            formEl.addEventListener('submit', function(e) {
+                updateOrderTotalsAndState();
+                if (submitBtn && submitBtn.disabled) {
+                    e.preventDefault();
+                }
+            });
+        }
+    })();
 </script>
 {/scripts}

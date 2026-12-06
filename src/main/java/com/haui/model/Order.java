@@ -31,6 +31,24 @@ public class Order {
     @Column(name = "updated_date")
     public LocalDateTime updatedDate;
 
+    @Column(name = "updated_at")
+    public LocalDateTime updatedAt;
+
+    @Column(name = "cancel_reason", length = 500)
+    public String cancelReason;
+
+    @Column(name = "customer_phone", length = 30)
+    public String customerPhone;
+
+    @Column(name = "shipping_address", length = 500)
+    public String shippingAddress;
+
+    @Column(name = "payment_method", length = 30)
+    public String paymentMethod;
+
+    @Column(name = "note", length = 500)
+    public String note;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     public List<OrderProduct> orderProducts = new ArrayList<>();
 
@@ -51,6 +69,9 @@ public class Order {
     }
 
     public String getCustomerPhone() {
+        if (customerPhone != null && !customerPhone.isBlank()) {
+            return customerPhone;
+        }
         if (user != null) {
             return user.phone;
         }
@@ -58,10 +79,20 @@ public class Order {
     }
 
     public String getShippingAddress() {
+        if (shippingAddress != null && !shippingAddress.isBlank()) {
+            return shippingAddress;
+        }
         if (user != null) {
             return user.address;
         }
         return null;
+    }
+
+    public String getPaymentMethodLabel() {
+        if ("BANK_TRANSFER".equalsIgnoreCase(paymentMethod)) {
+            return "Chuyển khoản";
+        }
+        return "Tiền mặt / COD";
     }
     public String getFormattedTotal() {
         if (this.totalPrice == null) return "0";
@@ -75,8 +106,14 @@ public class Order {
     }
 
     public String getFormattedCompletedDate() {
-        LocalDateTime dt = (updatedDate != null) ? updatedDate : createdDate;
+        LocalDateTime dt = (updatedAt != null) ? updatedAt : ((updatedDate != null) ? updatedDate : createdDate);
         if (dt == null) return "Chưa có ngày";
+        return dt.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+    }
+
+    public String getFormattedUpdatedAt() {
+        LocalDateTime dt = (updatedAt != null) ? updatedAt : updatedDate;
+        if (dt == null) return "Chưa cập nhật";
         return dt.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
     }
 
@@ -86,11 +123,15 @@ public class Order {
 
     @PrePersist
     protected void onCreate() {
+        LocalDateTime now = LocalDateTime.now();
         if (createdDate == null) {
-            createdDate = LocalDateTime.now();
+            createdDate = now;
         }
         if (updatedDate == null) {
-            updatedDate = LocalDateTime.now();
+            updatedDate = now;
+        }
+        if (updatedAt == null) {
+            updatedAt = now;
         }
         if (status == null) {
             status = "PENDING";
@@ -99,6 +140,8 @@ public class Order {
 
     @PreUpdate
     protected void onUpdate() {
-        updatedDate = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
+        updatedDate = now;
+        updatedAt = now;
     }
 }

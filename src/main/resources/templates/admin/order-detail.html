@@ -34,11 +34,39 @@
                     <div class="col-lg-8">
                         <div class="info-card mb-4">
                             <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-3">
-                                <h6 class="fw-bold mb-0 text-primary">
-                                    <i class="bi bi-box-seam me-2"></i>Trạng thái và Sản phẩm đã đặt
-                                </h6>
-                                <span class="order-status-badge order-status-{order.status.toLowerCase()}">{order.status}</span>
+                                <div>
+                                    <h6 class="fw-bold mb-1 text-primary">
+                                        <i class="bi bi-box-seam me-2"></i>Trạng thái và Sản phẩm đã đặt
+                                    </h6>
+                                    <div class="small text-muted">
+                                        Ngày đặt: {order.formattedCreatedDate}
+                                        {#if order.updatedAt || order.updatedDate}
+                                            · Cập nhật: {order.formattedUpdatedAt}
+                                        {/if}
+                                    </div>
+                                </div>
+                                {#if order.status == 'PENDING'}
+                                    <span class="order-status-badge order-status-pending">Chờ xử lý</span>
+                                {#else if order.status == 'PROCESSING'}
+                                    <span class="order-status-badge order-status-processing">Đang xử lý</span>
+                                {#else if order.status == 'COMPLETED'}
+                                    <span class="order-status-badge order-status-completed">Hoàn thành</span>
+                                {#else if order.status == 'CANCELLED'}
+                                    <span class="order-status-badge order-status-cancelled">Đã hủy</span>
+                                {#else}
+                                    <span class="order-status-badge">{order.status}</span>
+                                {/if}
                             </div>
+
+                            {#if order.status == 'CANCELLED' && order.cancelReason}
+                                <div class="alert alert-danger d-flex align-items-start gap-2 mb-3">
+                                    <i class="bi bi-x-octagon-fill mt-1"></i>
+                                    <div>
+                                        <div class="fw-bold">Lý do hủy đơn:</div>
+                                        <div>{order.cancelReason}</div>
+                                    </div>
+                                </div>
+                            {/if}
 
                             <div class="row text-center mt-3 mb-4">
                                 <div class="col-6 border-end">
@@ -101,16 +129,26 @@
                                 <ul class="list-unstyled mb-0">
                                     <li class="mb-3 d-flex gap-2 text-muted">
                                         <i class="bi bi-telephone mt-1"></i>
-                                        <span>{order.user.phone ?: 'Chưa cập nhật'}</span>
+                                        <span>{order.customerPhone ?: 'Chưa cập nhật'}</span>
                                     </li>
                                     <li class="mb-3 d-flex gap-2 text-muted">
                                         <i class="bi bi-envelope mt-1"></i>
                                         <span class="text-break">{order.user.email ?: 'Chưa cập nhật'}</span>
                                     </li>
-                                    <li class="d-flex gap-2 text-muted">
+                                    <li class="mb-3 d-flex gap-2 text-muted">
                                         <i class="bi bi-geo-alt mt-1"></i>
-                                        <span>{order.user.address ?: 'Chưa cập nhật'}</span>
+                                        <span>{order.shippingAddress ?: 'Chưa cập nhật'}</span>
                                     </li>
+                                    <li class="mb-3 d-flex gap-2 text-muted">
+                                        <i class="bi bi-credit-card mt-1"></i>
+                                        <span>Thanh toán: <strong class="text-dark">{order.paymentMethodLabel}</strong></span>
+                                    </li>
+                                    {#if order.note}
+                                        <li class="d-flex gap-2 text-muted">
+                                            <i class="bi bi-chat-left-text mt-1"></i>
+                                            <span>Ghi chú: <span class="text-dark">{order.note}</span></span>
+                                        </li>
+                                    {/if}
                                 </ul>
                             {#else}
                                 <div class="text-center py-4 text-muted">

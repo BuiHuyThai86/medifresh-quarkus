@@ -342,7 +342,14 @@
           </div>
           <span class="text-muted">|</span>
           <div class="small">
-            Tình trạng: <span class="badge bg-success-subtle text-success fw-bold">Còn hàng</span>
+            Tình trạng:
+            {#if isUnavailable}
+              <span class="badge bg-danger-subtle text-danger border border-danger-subtle fw-bold">Hết hạn / Ngừng kinh doanh</span>
+            {#else if product.quantity == null || product.quantity <= 0}
+              <span class="badge bg-secondary-subtle text-secondary border fw-bold">Tạm hết hàng</span>
+            {#else}
+              <span class="badge bg-success-subtle text-success fw-bold">Còn hàng</span>
+            {/if}
           </div>
         </div>
 
@@ -369,29 +376,47 @@
           </div>
         </div>
 
-        <!-- BỘ TĂNG GIẢM SỐ LƯỢNG -->
-        <div class="mb-4">
-          <label class="form-label fw-semibold text-dark small mb-2">Số lượng:</label>
-          <div class="d-flex align-items-center gap-3">
-            <div class="input-group quantity-picker" style="width: 135px;">
-              <button class="btn btn-outline-secondary btn-qty-minus" type="button"><i class="bi bi-dash-lg"></i></button>
-              <input type="number" id="buyQuantity" class="form-control text-center fw-bold" value="1" min="1" max="{product.quantity ?: 99}">
-              <button class="btn btn-outline-secondary btn-qty-plus" type="button"><i class="bi bi-plus-lg"></i></button>
+        {#if isUnavailable}
+          <div class="alert alert-danger rounded-4 border-danger d-flex align-items-start gap-3 p-3 my-3" role="alert">
+            <i class="bi bi-exclamation-octagon-fill fs-3 text-danger flex-shrink-0"></i>
+            <div>
+              <div class="fw-bold text-danger">Sản phẩm đã ngừng kinh doanh hoặc hết hạn sử dụng</div>
+              <div class="small text-dark mt-1">
+                Vì lý do an toàn sức khỏe, MediFresh tạm ngừng bán sản phẩm này. Vui lòng tham khảo các sản phẩm tương tự bên dưới hoặc liên hệ Dược sĩ để được tư vấn thuốc thay thế.
+              </div>
             </div>
-            <span class="small text-muted">Kho sẵn: <strong>{product.quantity ?: 50}</strong> sản phẩm</span>
           </div>
-        </div>
+          <div class="mb-3">
+            <button type="button" class="btn btn-secondary btn-lg rounded-pill fw-bold w-100 py-3 d-flex align-items-center justify-content-center gap-2" disabled>
+              <i class="bi bi-slash-circle fs-5"></i>
+              <span>SẢN PHẨM TẠM NGỪNG BÁN</span>
+            </button>
+          </div>
+        {#else}
+          <!-- BỘ TĂNG GIẢM SỐ LƯỢNG -->
+          <div class="mb-4">
+            <label class="form-label fw-semibold text-dark small mb-2">Số lượng:</label>
+            <div class="d-flex align-items-center gap-3">
+              <div class="input-group quantity-picker" style="width: 135px;">
+                <button class="btn btn-outline-secondary btn-qty-minus" type="button"><i class="bi bi-dash-lg"></i></button>
+                <input type="number" id="buyQuantity" class="form-control text-center fw-bold" value="1" min="1" max="{product.quantity ?: 99}">
+                <button class="btn btn-outline-secondary btn-qty-plus" type="button"><i class="bi bi-plus-lg"></i></button>
+              </div>
+              <span class="small text-muted">Kho sẵn: <strong>{product.quantity ?: 0}</strong> sản phẩm</span>
+            </div>
+          </div>
 
-        <!-- NÚT MUA HÀNG CHÍNH -->
-        <form id="mainAddToCartForm" action="/cart/add" method="post" class="mb-2 ajax-cart-form">
-          <input type="hidden" name="id" value="{product.id}">
-          <input type="hidden" name="quantity" id="hiddenFormQuantity" value="1">
-          <input type="hidden" name="unit" id="formUnit" value="Hộp">
-          <button type="submit" class="btn btn-buy-now text-white btn-lg rounded-pill fw-bold w-100 py-3 d-flex align-items-center justify-content-center gap-2">
-            <i class="bi bi-bag-plus-fill fs-5"></i>
-            <span>CHỌN MUA / THÊM VÀO GIỎ HÀNG</span>
-          </button>
-        </form>
+          <!-- NÚT MUA HÀNG CHÍNH -->
+          <form id="mainAddToCartForm" action="/cart/add" method="post" class="mb-2 ajax-cart-form">
+            <input type="hidden" name="id" value="{product.id}">
+            <input type="hidden" name="quantity" id="hiddenFormQuantity" value="1">
+            <input type="hidden" name="unit" id="formUnit" value="Hộp">
+            <button type="submit" class="btn btn-buy-now text-white btn-lg rounded-pill fw-bold w-100 py-3 d-flex align-items-center justify-content-center gap-2" {#if product.quantity == null || product.quantity <= 0}disabled{/if}>
+              <i class="bi bi-bag-plus-fill fs-5"></i>
+              <span>{#if product.quantity == null || product.quantity <= 0}TẠM HẾT HÀNG{#else}CHỌN MUA / THÊM VÀO GIỎ HÀNG{/if}</span>
+            </button>
+          </form>
+        {/if}
 
         <!-- CẶP NÚT PHỤ: TÌM NHÀ THUỐC & TƯ VẤN -->
         <div class="row g-2 mb-3">
@@ -655,15 +680,22 @@
 
       <!-- Bộ số lượng & Nút chọn mua nhanh -->
       <div class="d-flex align-items-center gap-2 gap-md-3 flex-shrink-0">
-        <div class="input-group input-group-sm quantity-picker d-none d-md-flex" style="width: 110px;">
-          <button class="btn btn-outline-secondary btn-sticky-minus" type="button"><i class="bi bi-dash"></i></button>
-          <input type="number" id="stickyQuantity" class="form-control text-center fw-bold" value="1" min="1" max="{product.quantity ?: 99}">
-          <button class="btn btn-outline-secondary btn-sticky-plus" type="button"><i class="bi bi-plus"></i></button>
-        </div>
-        <button type="button" class="btn btn-primary rounded-pill fw-bold px-4 py-2 d-flex align-items-center gap-1 shadow-sm" onclick="triggerMainAddToCart()">
-          <i class="bi bi-bag-plus-fill"></i>
-          <span>Chọn mua</span>
-        </button>
+        {#if isUnavailable}
+          <button type="button" class="btn btn-secondary rounded-pill fw-bold px-4 py-2 d-flex align-items-center gap-1" disabled>
+            <i class="bi bi-slash-circle"></i>
+            <span>Đã ngừng kinh doanh / hết hạn</span>
+          </button>
+        {#else}
+          <div class="input-group input-group-sm quantity-picker d-none d-md-flex" style="width: 110px;">
+            <button class="btn btn-outline-secondary btn-sticky-minus" type="button"><i class="bi bi-dash"></i></button>
+            <input type="number" id="stickyQuantity" class="form-control text-center fw-bold" value="1" min="1" max="{product.quantity ?: 99}">
+            <button class="btn btn-outline-secondary btn-sticky-plus" type="button"><i class="bi bi-plus"></i></button>
+          </div>
+          <button type="button" class="btn btn-primary rounded-pill fw-bold px-4 py-2 d-flex align-items-center gap-1 shadow-sm" onclick="triggerMainAddToCart()" {#if product.quantity == null || product.quantity <= 0}disabled{/if}>
+            <i class="bi bi-bag-plus-fill"></i>
+            <span>{#if product.quantity == null || product.quantity <= 0}Tạm hết hàng{#else}Chọn mua{/if}</span>
+          </button>
+        {/if}
       </div>
     </div>
   </div>
@@ -678,24 +710,31 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
-        <p class="text-secondary small">Sản phẩm <strong>{product.name}</strong> hiện đang còn hàng tại các điểm nhà thuốc sau:</p>
-        <div class="list-group list-group-flush small">
-          <div class="list-group-item px-0 py-2">
-            <div class="fw-bold text-dark">MediFresh Cầu Giấy</div>
-            <div class="text-muted">136 Cầu Giấy, P. Quan Hoa, Cầu Giấy, Hà Nội</div>
-            <span class="badge bg-success-subtle text-success mt-1">Còn hàng</span>
+        {#if isUnavailable}
+          <div class="alert alert-danger small mb-0">
+            <i class="bi bi-exclamation-octagon-fill me-1"></i>
+            Sản phẩm <strong>{product.name}</strong> hiện đã ngừng kinh doanh hoặc hết hạn sử dụng.
           </div>
-          <div class="list-group-item px-0 py-2">
-            <div class="fw-bold text-dark">MediFresh Đống Đa</div>
-            <div class="text-muted">254 Tôn Đức Thắng, P. Hàng Bột, Đống Đa, Hà Nội</div>
-            <span class="badge bg-success-subtle text-success mt-1">Còn hàng</span>
+        {#else}
+          <p class="text-secondary small">Sản phẩm <strong>{product.name}</strong> hiện đang còn hàng tại các điểm nhà thuốc sau:</p>
+          <div class="list-group list-group-flush small">
+            <div class="list-group-item px-0 py-2">
+              <div class="fw-bold text-dark">MediFresh Cầu Giấy</div>
+              <div class="text-muted">136 Cầu Giấy, P. Quan Hoa, Cầu Giấy, Hà Nội</div>
+              <span class="badge bg-success-subtle text-success mt-1">Còn hàng</span>
+            </div>
+            <div class="list-group-item px-0 py-2">
+              <div class="fw-bold text-dark">MediFresh Đống Đa</div>
+              <div class="text-muted">254 Tôn Đức Thắng, P. Hàng Bột, Đống Đa, Hà Nội</div>
+              <span class="badge bg-success-subtle text-success mt-1">Còn hàng</span>
+            </div>
+            <div class="list-group-item px-0 py-2">
+              <div class="fw-bold text-dark">MediFresh Bắc Từ Liêm</div>
+              <div class="text-muted">298 Đ. Cầu Diễn, Minh Khai, Bắc Từ Liêm, Hà Nội</div>
+              <span class="badge bg-success-subtle text-success mt-1">Còn hàng</span>
+            </div>
           </div>
-          <div class="list-group-item px-0 py-2">
-            <div class="fw-bold text-dark">MediFresh Bắc Từ Liêm</div>
-            <div class="text-muted">298 Đ. Cầu Diễn, Minh Khai, Bắc Từ Liêm, Hà Nội</div>
-            <span class="badge bg-success-subtle text-success mt-1">Còn hàng</span>
-          </div>
-        </div>
+        {/if}
       </div>
       <div class="modal-footer border-0 pt-0">
         <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Đóng</button>

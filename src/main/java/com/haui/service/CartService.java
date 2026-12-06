@@ -38,19 +38,35 @@ public class CartService {
         return cart != null && cart.sum != null ? cart.sum : 0;
     }
 
+    public static class CartValidationException extends RuntimeException {
+        public CartValidationException(String message) {
+            super(message);
+        }
+    }
+
+    private void validateProductPurchasable(Product product) {
+        if (product == null) {
+            throw new CartValidationException("Không tìm thấy sản phẩm.");
+        }
+        if (product.isExpired()) {
+            throw new CartValidationException("Thuốc [" + product.name + "] đã hết hạn sử dụng, không thể thêm vào giỏ");
+        }
+        if (!product.isActiveFlag()) {
+            throw new CartValidationException("Thuốc [" + product.name + "] đã ngừng kinh doanh, không thể thêm vào giỏ");
+        }
+    }
+
     @Transactional
     public void addToCart(User user, int productId, int quantity) {
+        Product product = productRepository.findById(productId);
+        validateProductPurchasable(product);
+
         Cart cart = cartRepository.findByUserId(user.id);
         if (cart == null) {
             cart = new Cart();
             cart.user = user;
             cart.sum = 0;
             cartRepository.persist(cart);
-        }
-
-        Product product = productRepository.findById(productId);
-        if (product == null) {
-            return;
         }
 
         CartProduct existing = cartProductRepository.findByCartAndProduct(cart.id, product.id);
@@ -73,6 +89,8 @@ public class CartService {
         }
         CartProduct cartProduct = cartProductRepository.findByCartAndProduct(cart.id, productId);
         if (cartProduct != null) {
+            Product product = productRepository.findById(productId);
+            validateProductPurchasable(product);
             cartProduct.quantity = Math.max(1, quantity);
         }
     }

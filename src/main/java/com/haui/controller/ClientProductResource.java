@@ -61,7 +61,7 @@ public class ClientProductResource {
     ) {
         User user = userService.getCurrentUser(identity);
         int cartCount = cartService.getCartCount(user);
-        List<Category> categories = categoryService.getAllCategories();
+        List<Category> categories = categoryService.getActiveCategories();
 
         String selectedCat = (slug != null && !slug.trim().isEmpty())
                 ? slug.trim()
@@ -108,13 +108,8 @@ public class ClientProductResource {
         User user = userService.getCurrentUser(identity);
         int cartCount = cartService.getCartCount(user);
 
-        List<Product> relatedProducts = productService.getAllProducts().stream()
-                .filter(p -> !p.id.equals(product.id))
-                .collect(Collectors.toList());
-        if (relatedProducts.size() > 4) {
-            Collections.shuffle(relatedProducts);
-            relatedProducts = relatedProducts.subList(0, 4);
-        }
+        boolean isUnavailable = !product.isAvailableForSale();
+        List<Product> relatedProducts = productService.getRelatedAvailableProducts(product.id, 4);
 
         double priceVal = (product.price != null && product.price > 0) ? product.price : 25000;
         int discountPercent = 15;
@@ -123,6 +118,7 @@ public class ClientProductResource {
 
         return productDetailTemplate
                 .data("product", product)
+                .data("isUnavailable", isUnavailable)
                 .data("originalPrice", originalPrice)
                 .data("discountPercent", discountPercent)
                 .data("relatedProducts", relatedProducts)

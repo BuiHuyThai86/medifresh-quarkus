@@ -3,6 +3,7 @@ package com.haui.controller;
 import com.haui.model.Order;
 import com.haui.model.OrderProduct;
 import com.haui.service.OrderService;
+import com.haui.service.ProductService;
 import com.haui.service.UserService;
 import io.quarkus.qute.Location;
 import io.quarkus.qute.Template;
@@ -12,6 +13,7 @@ import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -49,6 +51,9 @@ public class AdminOrderResource {
 
     @Inject
     OrderService orderService;
+
+    @Inject
+    ProductService productService;
 
     @GET
     @Produces(MediaType.TEXT_HTML)
@@ -123,6 +128,7 @@ public class AdminOrderResource {
                 .data("startItem", totalItems > 0 ? fromIndex + 1 : 0)
                 .data("endItem", toIndex)
                 .data("users", userService.getAllUsers())
+                .data("products", productService.getAllProducts())
                 .data("currentUser", userService.getCurrentUser(identity));
     }
 
@@ -149,14 +155,58 @@ public class AdminOrderResource {
 
     @POST
     @Path("/create")
+    @Consumes({MediaType.APPLICATION_FORM_URLENCODED, MediaType.MULTIPART_FORM_DATA})
     public Response createOrder(
             @RestForm("userId") Integer userId,
-            @RestForm("totalProduct") Integer totalProduct,
-            @RestForm("totalPrice") Double totalPrice,
-            @RestForm("status") String status
+            @RestForm("productIds") List<Integer> productIds,
+            @RestForm("quantities") List<Integer> quantities,
+            @RestForm("status") String status,
+            @RestForm("customerPhone") String customerPhone,
+            @RestForm("shippingAddress") String shippingAddress,
+            @RestForm("paymentMethod") String paymentMethod,
+            @RestForm("note") String note,
+            @HeaderParam("Accept") String acceptHeader
     ) {
-        orderService.createManualOrder(userId, totalProduct, totalPrice, status);
-        return Response.seeOther(URI.create("/admin/orders")).build();
+        boolean wantsJson = acceptHeader != null && acceptHeader.contains(MediaType.APPLICATION_JSON);
+
+        if (productIds == null || quantities == null || productIds.isEmpty() || productIds.size() != quantities.size()) {
+            String err = "Vui lòng chọn ít nhất 1 sản phẩm và nhập số lượng hợp lệ";
+            if (wantsJson) {
+                return Response.status(Response.Status.BAD_REQUEST)
+                        .entity(java.util.Map.of("success", false, "error", err))
+                        .type(MediaType.APPLICATION_JSON).build();
+            }
+            String encoded = java.net.URLEncoder.encode(err, java.nio.charset.StandardCharsets.UTF_8);
+            return Response.seeOther(URI.create("/admin/orders?error=" + encoded)).build();
+        }
+
+        List<OrderService.ManualOrderItem> items = new ArrayList<>();
+        for (int i = 0; i < productIds.size(); i++) {
+            Integer pid = productIds.get(i);
+            Integer qty = quantities.get(i);
+            if (pid != null && qty != null && qty > 0) {
+                items.add(new OrderService.ManualOrderItem(pid, qty));
+            }
+        }
+
+        try {
+            Order created = orderService.createManualOrder(
+                    userId, items, status, customerPhone, shippingAddress, paymentMethod, note
+            );
+            if (wantsJson) {
+                return Response.ok(java.util.Map.of("success", true, "orderId", created.id))
+                        .type(MediaType.APPLICATION_JSON).build();
+            }
+            return Response.seeOther(URI.create("/admin/orders?created=true")).build();
+        } catch (OrderService.InsufficientStockException | OrderService.ExpiredProductException | IllegalArgumentException e) {
+            if (wantsJson) {
+                return Response.status(Response.Status.BAD_REQUEST)
+                        .entity(java.util.Map.of("success", false, "error", e.getMessage()))
+                        .type(MediaType.APPLICATION_JSON).build();
+            }
+            String encoded = java.net.URLEncoder.encode(e.getMessage(), java.nio.charset.StandardCharsets.UTF_8);
+            return Response.seeOther(URI.create("/admin/orders?error=" + encoded)).build();
+        }
     }
 
     @POST
@@ -165,10 +215,12 @@ public class AdminOrderResource {
     public Response updateStatusByPath(
             @PathParam("id") Long id,
             @RestForm("status") String status,
-            @RestForm("orderId") Long formOrderId
+            @RestForm("orderId") Long formOrderId,
+            @RestForm("cancelReason") String cancelReason,
+            @HeaderParam("Accept") String acceptHeader
     ) {
         Long orderId = (id != null) ? id : formOrderId;
-        return processStatusUpdate(orderId, status);
+        return processStatusUpdate(orderId, status, cancelReason, acceptHeader);
     }
 
     @POST
@@ -176,32 +228,76 @@ public class AdminOrderResource {
     @Consumes({MediaType.APPLICATION_FORM_URLENCODED, MediaType.MULTIPART_FORM_DATA})
     public Response updateStatusByForm(
             @RestForm("orderId") Long orderId,
-            @RestForm("status") String status
+            @RestForm("status") String status,
+            @RestForm("cancelReason") String cancelReason,
+            @HeaderParam("Accept") String acceptHeader
     ) {
-        return processStatusUpdate(orderId, status);
+        return processStatusUpdate(orderId, status, cancelReason, acceptHeader);
     }
 
-    private Response processStatusUpdate(Long orderId, String newStatus) {
-        OrderService.StatusUpdateOutcome outcome = orderService.updateOrderStatusWithValidation(orderId, newStatus);
-        return switch (outcome) {
-            case INVALID_DATA -> Response.seeOther(URI.create("/admin/orders?error=invalid_data")).build();
-            case NOT_FOUND -> Response.seeOther(URI.create("/admin/orders?error=order_not_found")).build();
-            case INVALID_TRANSITION -> Response.seeOther(URI.create("/admin/orders?error=invalid_transition")).build();
-            case UPDATED -> Response.seeOther(URI.create("/admin/orders?status_updated=true")).build();
-        };
+    private Response processStatusUpdate(Long orderId, String newStatus, String cancelReason, String acceptHeader) {
+        OrderService.StatusUpdateResult result = orderService.updateOrderStatus(orderId, newStatus, cancelReason);
+        boolean wantsJson = acceptHeader != null && acceptHeader.contains(MediaType.APPLICATION_JSON);
+
+        if (result.isSuccess()) {
+            if (wantsJson) {
+                return Response.ok(java.util.Map.of("success", true, "message", result.message))
+                        .type(MediaType.APPLICATION_JSON).build();
+            }
+            return Response.seeOther(URI.create("/admin/orders?status_updated=true")).build();
+        }
+
+        if (wantsJson) {
+            Response.Status httpStatus = (result.outcome == OrderService.StatusUpdateOutcome.NOT_FOUND)
+                    ? Response.Status.NOT_FOUND
+                    : Response.Status.BAD_REQUEST;
+            return Response.status(httpStatus)
+                    .entity(java.util.Map.of("success", false, "error", result.message))
+                    .type(MediaType.APPLICATION_JSON).build();
+        }
+
+        String encodedError = java.net.URLEncoder.encode(result.message, java.nio.charset.StandardCharsets.UTF_8);
+        String redirectUrl = "/admin/orders?error=" + encodedError + (orderId != null ? "&orderId=" + orderId : "");
+        return Response.seeOther(URI.create(redirectUrl)).build();
     }
 
     @POST
     @Path("/{id}/delete")
-    public Response cancelOrderPost(@PathParam("id") Long id) {
-        orderService.cancelOrder(id);
-        return Response.seeOther(URI.create("/admin/orders?deleted=true")).build();
+    @Consumes({MediaType.APPLICATION_FORM_URLENCODED, MediaType.MULTIPART_FORM_DATA})
+    public Response cancelOrderPost(
+            @PathParam("id") Long id,
+            @RestForm("cancelReason") String cancelReason,
+            @HeaderParam("Accept") String acceptHeader
+    ) {
+        OrderService.StatusUpdateResult result = orderService.cancelOrder(id, cancelReason);
+        boolean wantsJson = acceptHeader != null && acceptHeader.contains(MediaType.APPLICATION_JSON);
+
+        if (result.isSuccess()) {
+            if (wantsJson) {
+                return Response.ok(java.util.Map.of("success", true, "message", "Đã hủy đơn hàng thành công"))
+                        .type(MediaType.APPLICATION_JSON).build();
+            }
+            return Response.seeOther(URI.create("/admin/orders?deleted=true")).build();
+        }
+
+        if (wantsJson) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(java.util.Map.of("success", false, "error", result.message))
+                    .type(MediaType.APPLICATION_JSON).build();
+        }
+
+        String encodedError = java.net.URLEncoder.encode(result.message, java.nio.charset.StandardCharsets.UTF_8);
+        return Response.seeOther(URI.create("/admin/orders?error=" + encodedError + (id != null ? "&cancelOrderId=" + id : ""))).build();
     }
 
     @GET
     @Path("/delete/{id}")
     public Response cancelOrderGet(@PathParam("id") Long id) {
-        orderService.cancelOrder(id);
+        OrderService.StatusUpdateResult result = orderService.cancelOrder(id, "Hủy bởi quản trị viên");
+        if (!result.isSuccess()) {
+            String encodedError = java.net.URLEncoder.encode(result.message, java.nio.charset.StandardCharsets.UTF_8);
+            return Response.seeOther(URI.create("/admin/orders?error=" + encodedError)).build();
+        }
         return Response.seeOther(URI.create("/admin/orders?deleted=true")).build();
     }
 }

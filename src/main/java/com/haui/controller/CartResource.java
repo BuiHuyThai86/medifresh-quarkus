@@ -18,6 +18,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import org.jboss.resteasy.reactive.RestForm;
+import org.jboss.resteasy.reactive.RestQuery;
 
 import java.net.URI;
 import java.text.DecimalFormat;
@@ -43,7 +44,7 @@ public class CartResource {
 
     @GET
     @Produces(MediaType.TEXT_HTML)
-    public Response viewCart() {
+    public Response viewCart(@RestQuery String error) {
         User user = userService.getCurrentUser(securityIdentity);
         if (user == null) {
             return Response.seeOther(URI.create("/login")).build();
@@ -67,6 +68,7 @@ public class CartResource {
                 .data("formattedSubtotal", formattedSubtotal)
                 .data("formattedFinalTotal", formattedFinalTotal)
                 .data("cartCount", cartCount)
+                .data("error", error)
                 .data("identity", securityIdentity)
                 .data("user", user)
                 .data("activeNav", "cart");
@@ -93,14 +95,23 @@ public class CartResource {
         }
 
         int qtyToAdd = (quantityParam != null && quantityParam > 0) ? quantityParam : 1;
-        cartService.addToCart(user, idProduct, qtyToAdd);
-        int updatedCount = cartService.getCartCount(user);
+        try {
+            cartService.addToCart(user, idProduct, qtyToAdd);
+            int updatedCount = cartService.getCartCount(user);
 
-        return Response.ok(Map.of(
-                "success", true,
-                "cartCount", updatedCount,
-                "message", "Đã thêm sản phẩm vào giỏ hàng!"
-        )).build();
+            return Response.ok(Map.of(
+                    "success", true,
+                    "cartCount", updatedCount,
+                    "message", "Đã thêm sản phẩm vào giỏ hàng!"
+            )).build();
+        } catch (CartService.CartValidationException e) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity(Map.of(
+                            "success", false,
+                            "message", e.getMessage()
+                    ))
+                    .build();
+        }
     }
 
     @POST
@@ -116,8 +127,13 @@ public class CartResource {
         }
 
         int qtyToAdd = (quantityParam != null && quantityParam > 0) ? quantityParam : 1;
-        cartService.addToCart(user, idProduct, qtyToAdd);
-        return Response.seeOther(URI.create("/cart")).build();
+        try {
+            cartService.addToCart(user, idProduct, qtyToAdd);
+            return Response.seeOther(URI.create("/cart")).build();
+        } catch (CartService.CartValidationException e) {
+            String encoded = java.net.URLEncoder.encode(e.getMessage(), java.nio.charset.StandardCharsets.UTF_8);
+            return Response.seeOther(URI.create("/cart?error=" + encoded)).build();
+        }
     }
 
     @POST
@@ -128,8 +144,13 @@ public class CartResource {
             return Response.seeOther(URI.create("/login")).build();
         }
 
-        cartService.updateQuantity(user, idProduct, quantity);
-        return Response.seeOther(URI.create("/cart")).build();
+        try {
+            cartService.updateQuantity(user, idProduct, quantity);
+            return Response.seeOther(URI.create("/cart")).build();
+        } catch (CartService.CartValidationException e) {
+            String encoded = java.net.URLEncoder.encode(e.getMessage(), java.nio.charset.StandardCharsets.UTF_8);
+            return Response.seeOther(URI.create("/cart?error=" + encoded)).build();
+        }
     }
 
     @POST

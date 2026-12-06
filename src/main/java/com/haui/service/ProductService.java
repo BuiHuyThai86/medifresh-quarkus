@@ -33,6 +33,12 @@ public class ProductService {
         return productRepository.listAll();
     }
 
+    public List<Product> getAvailableProductsForCustomer() {
+        return productRepository.findAllAvailableForCustomer().stream()
+                .filter(Product::isAvailableForSale)
+                .collect(Collectors.toList());
+    }
+
     public Product getProductById(Integer id) {
         if (id == null) {
             return null;
@@ -47,15 +53,39 @@ public class ProductService {
         return productRepository.searchByKeyword(keyword.trim());
     }
 
+    public List<Product> searchAvailableByKeyword(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return getAvailableProductsForCustomer();
+        }
+        return productRepository.searchAvailableByKeyword(keyword.trim()).stream()
+                .filter(Product::isAvailableForSale)
+                .collect(Collectors.toList());
+    }
+
+    public List<Product> getRelatedAvailableProducts(Integer excludeProductId, int limit) {
+        List<Product> related = productRepository.findRelatedAvailableProducts(excludeProductId).stream()
+                .filter(Product::isAvailableForSale)
+                .collect(Collectors.toList());
+        if (related.size() > limit && limit > 0) {
+            java.util.Collections.shuffle(related);
+            return related.subList(0, limit);
+        }
+        return related;
+    }
+
     public List<Product> filterProducts(Integer categoryId, String slugOrCategory, String search) {
         List<Product> products;
         if (categoryId != null) {
-            products = productRepository.findByCategoryId(categoryId);
+            products = productRepository.findAvailableByCategoryId(categoryId);
         } else if (search != null && !search.isBlank()) {
-            products = productRepository.searchByKeyword(search.trim());
+            products = productRepository.searchAvailableByKeyword(search.trim());
         } else {
-            products = productRepository.listAll();
+            products = productRepository.findAllAvailableForCustomer();
         }
+
+        products = products.stream()
+                .filter(Product::isAvailableForSale)
+                .collect(Collectors.toList());
 
         if (categoryId == null && slugOrCategory != null && !slugOrCategory.isBlank() && !"all".equalsIgnoreCase(slugOrCategory.trim())) {
             String sc = slugOrCategory.trim().toLowerCase();
@@ -125,6 +155,7 @@ public class ProductService {
                 product.quantity = 0;
                 product.isHot = false;
                 product.isNew = false;
+                product.isActive = false;
                 if (product.shortDesc == null || !product.shortDesc.startsWith("[NGỪNG KINH DOANH]")) {
                     product.shortDesc = "[NGỪNG KINH DOANH] " + (product.shortDesc != null ? product.shortDesc : "");
                 }

@@ -62,7 +62,7 @@ public class IndexResource {
             @RestQuery Integer categoryId,
             @RestQuery String search
     ) {
-        List<Category> categories = categoryService.getAllCategories();
+        List<Category> categories = categoryService.getActiveCategories();
         String selectedCat = (slug != null && !slug.trim().isEmpty())
                 ? slug.trim()
                 : (category != null ? category.trim() : null);

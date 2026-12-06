@@ -10,6 +10,7 @@ import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -47,8 +48,6 @@ public class AdminCategoryResource {
             @RestQuery String success,
             @RestQuery String error
     ) {
-        categoryService.seedDefaultCategoriesIfEmpty();
-
         List<Category> categories = categoryService.getAllCategoriesWithCounts();
         if (search != null && !search.trim().isEmpty()) {
             String term = search.trim().toLowerCase();
@@ -73,22 +72,69 @@ public class AdminCategoryResource {
     public Response saveCategory(
             @RestForm("id") Integer id,
             @RestForm("name") String name,
+            @RestForm("slug") String slug,
             @RestForm("description") String description,
-            @RestForm("icon") String icon
+            @RestForm("icon") String icon,
+            @RestForm("displayOrder") Integer displayOrder,
+            @RestForm("isActive") boolean isActive,
+            @HeaderParam("Accept") String acceptHeader
     ) {
-        if (name == null || name.trim().isEmpty()) {
-            return Response.seeOther(URI.create("/admin/categories?error=empty_name")).build();
-        }
-
+        boolean wantsJson = acceptHeader != null && acceptHeader.contains(MediaType.APPLICATION_JSON);
         boolean isNew = (id == null || categoryService.getCategoryById(id) == null);
-        categoryService.saveCategory(id, name, description, icon);
-        return Response.seeOther(URI.create("/admin/categories?success=" + (isNew ? "added" : "updated"))).build();
+
+        try {
+            Category saved = categoryService.saveCategory(id, name, slug, description, icon, displayOrder, isActive);
+            if (wantsJson) {
+                return Response.ok(java.util.Map.of("success", true, "id", saved.id, "slug", saved.slug))
+                        .type(MediaType.APPLICATION_JSON).build();
+            }
+            return Response.seeOther(URI.create("/admin/categories?success=" + (isNew ? "added" : "updated"))).build();
+        } catch (IllegalArgumentException e) {
+            if (wantsJson) {
+                return Response.status(Response.Status.BAD_REQUEST)
+                        .entity(java.util.Map.of("success", false, "error", e.getMessage()))
+                        .type(MediaType.APPLICATION_JSON).build();
+            }
+            String encoded = java.net.URLEncoder.encode(e.getMessage(), java.nio.charset.StandardCharsets.UTF_8);
+            return Response.seeOther(URI.create("/admin/categories?error=" + encoded)).build();
+        }
     }
 
     @GET
     @Path("/delete/{id}")
-    public Response deleteCategory(@PathParam("id") Integer id) {
-        categoryService.deleteCategoryIfUnused(id);
-        return Response.seeOther(URI.create("/admin/categories?success=deleted")).build();
+    public Response deleteCategory(
+            @PathParam("id") Integer id,
+            @HeaderParam("Accept") String acceptHeader
+    ) {
+        return handleDelete(id, acceptHeader);
+    }
+
+    @POST
+    @Path("/{id}/delete")
+    public Response deleteCategoryPost(
+            @PathParam("id") Integer id,
+            @HeaderParam("Accept") String acceptHeader
+    ) {
+        return handleDelete(id, acceptHeader);
+    }
+
+    private Response handleDelete(Integer id, String acceptHeader) {
+        boolean wantsJson = acceptHeader != null && acceptHeader.contains(MediaType.APPLICATION_JSON);
+        try {
+            categoryService.delete(id);
+            if (wantsJson) {
+                return Response.ok(java.util.Map.of("success", true, "message", "Đã xóa danh mục thành công"))
+                        .type(MediaType.APPLICATION_JSON).build();
+            }
+            return Response.seeOther(URI.create("/admin/categories?success=deleted")).build();
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            if (wantsJson) {
+                return Response.status(Response.Status.BAD_REQUEST)
+                        .entity(java.util.Map.of("success", false, "error", e.getMessage()))
+                        .type(MediaType.APPLICATION_JSON).build();
+            }
+            String encoded = java.net.URLEncoder.encode(e.getMessage(), java.nio.charset.StandardCharsets.UTF_8);
+            return Response.seeOther(URI.create("/admin/categories?error=" + encoded)).build();
+        }
     }
 }

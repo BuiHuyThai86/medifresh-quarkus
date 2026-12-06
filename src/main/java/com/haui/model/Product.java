@@ -5,7 +5,10 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
 
@@ -50,6 +53,9 @@ public class Product {
     @Column(name = "is_hot")
     public Boolean isHot;
 
+    @Column(name = "is_active")
+    public Boolean isActive = true;
+
     @Column(name = "created_date")
     public LocalDateTime createdDate;
 
@@ -77,6 +83,9 @@ public class Product {
         if (isHot == null) {
             isHot = false;
         }
+        if (isActive == null) {
+            isActive = true;
+        }
     }
 
     public String getFormattedPrice() {
@@ -96,13 +105,32 @@ public class Product {
         return sdf.format(this.expireDate);
     }
 
+    public LocalDate getExpireLocalDate() {
+        if (this.expireDate == null) return null;
+        if (this.expireDate instanceof java.sql.Date sqlDate) {
+            return sqlDate.toLocalDate();
+        }
+        return Instant.ofEpochMilli(this.expireDate.getTime())
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate();
+    }
+
     public boolean isExpired() {
-        if (this.expireDate == null) return false;
-        return this.expireDate.before(new Date());
+        LocalDate exp = getExpireLocalDate();
+        return exp != null && !exp.isAfter(LocalDate.now());
+    }
+
+    public boolean isActiveFlag() {
+        return this.isActive == null || this.isActive;
+    }
+
+    public boolean isAvailableForSale() {
+        return isActiveFlag() && !isExpired();
     }
 
     public boolean isExpiringSoonOrExpired() {
         if (this.expireDate == null) return false;
+        if (isExpired()) return true;
         long diffMs = this.expireDate.getTime() - System.currentTimeMillis();
         return diffMs <= (30L * 24 * 60 * 60 * 1000);
     }

@@ -71,18 +71,18 @@ public class SearchResource {
         String kwLower = rawKeyword.toLowerCase();
         String kwNormalized = removeAccents(kwLower);
 
-        // 1. Tìm sản phẩm trong CSDL bằng LIKE (theo tên hoặc mô tả)
+        // 1. Tìm sản phẩm còn hạn và đang kinh doanh trong CSDL bằng LIKE (theo tên hoặc mô tả)
         List<Product> matchedProducts;
         try {
-            matchedProducts = productService.searchByKeyword(kwLower);
+            matchedProducts = productService.searchAvailableByKeyword(kwLower);
         } catch (Exception e) {
             matchedProducts = Collections.emptyList();
         }
 
-        // Nếu DB không tìm thấy bằng LIKE tiếng Việt có dấu, thử tìm theo từ không dấu nếu cần
+        // Nếu DB không tìm thấy bằng LIKE tiếng Việt có dấu, thử tìm theo từ không dấu trên tập sản phẩm hợp lệ
         if (matchedProducts.isEmpty()) {
-            List<Product> allProducts = productService.getAllProducts();
-            matchedProducts = allProducts.stream()
+            List<Product> availableProducts = productService.getAvailableProductsForCustomer();
+            matchedProducts = availableProducts.stream()
                     .filter(p -> {
                         String nameNorm = removeAccents(p.name != null ? p.name.toLowerCase() : "");
                         String descNorm = removeAccents(p.shortDesc != null ? p.shortDesc.toLowerCase() : "");
@@ -111,7 +111,7 @@ public class SearchResource {
 
         // 3.1. Truy vấn danh mục động từ CSDL
         try {
-            List<Category> dbCategories = categoryService.getAllCategories();
+            List<Category> dbCategories = categoryService.getActiveCategories();
             for (Category dbCat : dbCategories) {
                 if (dbCat.name == null) continue;
                 String catNameNorm = removeAccents(dbCat.name.toLowerCase());

@@ -17,6 +17,8 @@ import jakarta.transaction.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 @ApplicationScoped
 public class OrderService {
@@ -89,6 +91,11 @@ public class OrderService {
 
     @Transactional
     public boolean cancelOwnPendingOrder(Long orderId, Integer userId) {
+        return cancelOwnPendingOrder(orderId, userId, null);
+    }
+
+    @Transactional
+    public boolean cancelOwnPendingOrder(Long orderId, Integer userId, String cancelReason) {
         if (orderId == null || userId == null) {
             return false;
         }
@@ -100,9 +107,117 @@ public class OrderService {
             return false;
         }
         restoreStockForOrder(order.id);
+        LocalDateTime now = LocalDateTime.now();
         order.status = "CANCELLED";
-        order.updatedDate = LocalDateTime.now();
+        order.cancelReason = (cancelReason != null && !cancelReason.isBlank())
+                ? cancelReason.trim()
+                : "Khách hàng tự hủy đơn";
+        order.updatedAt = now;
+        order.updatedDate = now;
         return true;
+    }
+
+    public static class ManualOrderItem {
+        public final Integer productId;
+        public final Integer quantity;
+
+        public ManualOrderItem(Integer productId, Integer quantity) {
+            this.productId = productId;
+            this.quantity = quantity;
+        }
+    }
+
+    @Transactional
+    public Order createManualOrder(
+            Integer userId,
+            List<ManualOrderItem> items,
+            String status,
+            String customerPhone,
+            String shippingAddress,
+            String paymentMethod,
+            String note
+    ) {
+        if (userId == null) {
+            throw new IllegalArgumentException("Vui lòng chọn khách hàng");
+        }
+        User managedUser = userRepository.findById(userId);
+        if (managedUser == null) {
+            throw new IllegalArgumentException("Không tìm thấy khách hàng #" + userId);
+        }
+
+        if (items == null || items.isEmpty()) {
+            throw new IllegalArgumentException("Vui lòng chọn ít nhất 1 sản phẩm cho đơn hàng");
+        }
+
+        // Gộp các dòng trùng sản phẩm và sắp xếp theo productId tăng dần để khóa dòng nhất quán
+        Map<Integer, Integer> mergedQtyByProductId = new TreeMap<>();
+        for (ManualOrderItem item : items) {
+            if (item == null || item.productId == null || item.quantity == null || item.quantity <= 0) {
+                throw new IllegalArgumentException("Thông tin sản phẩm hoặc số lượng không hợp lệ");
+            }
+            mergedQtyByProductId.merge(item.productId, item.quantity, Integer::sum);
+        }
+
+        if (mergedQtyByProductId.isEmpty()) {
+            throw new IllegalArgumentException("Vui lòng chọn ít nhất 1 sản phẩm cho đơn hàng");
+        }
+
+        String normalizedStatus = (status != null && !status.isBlank()) ? status.trim().toUpperCase() : "PENDING";
+        if (!"PENDING".equals(normalizedStatus)
+                && !"PROCESSING".equals(normalizedStatus)
+                && !"COMPLETED".equals(normalizedStatus)) {
+            throw new IllegalArgumentException("Trạng thái khởi tạo đơn hàng không hợp lệ");
+        }
+
+        String normalizedPayment = "BANK_TRANSFER".equalsIgnoreCase(paymentMethod) ? "BANK_TRANSFER" : "COD";
+        String resolvedPhone = (customerPhone != null && !customerPhone.isBlank()) ? customerPhone.trim() : managedUser.phone;
+        String resolvedAddress = (shippingAddress != null && !shippingAddress.isBlank()) ? shippingAddress.trim() : managedUser.address;
+
+        Order order = new Order();
+        order.user = managedUser;
+        order.userId = managedUser.id;
+        order.status = normalizedStatus;
+        order.customerPhone = resolvedPhone;
+        order.shippingAddress = resolvedAddress;
+        order.paymentMethod = normalizedPayment;
+        order.note = (note != null && !note.isBlank()) ? note.trim() : null;
+        order.totalPrice = 0.0;
+        order.totalProduct = 0;
+        orderRepository.persist(order);
+
+        double subtotal = 0.0;
+        int totalProduct = 0;
+
+        for (Map.Entry<Integer, Integer> entry : mergedQtyByProductId.entrySet()) {
+            Integer productId = entry.getKey();
+            Integer qty = entry.getValue();
+            Product p = productRepository.findById(productId);
+            if (p == null) {
+                throw new IllegalArgumentException("Không tìm thấy sản phẩm #" + productId);
+            }
+            if (p.isExpired()) {
+                throw new ExpiredProductException("Thuốc [" + p.name + "] đã hết hạn sử dụng, không thể đặt hàng");
+            }
+            if (!p.isActiveFlag()) {
+                throw new ExpiredProductException("Sản phẩm [" + p.name + "] đã ngừng kinh doanh, không thể đặt hàng");
+            }
+
+            int updatedRows = productRepository.decrementStockAtomically(p.id, qty);
+            if (updatedRows == 0) {
+                throw new InsufficientStockException("Sản phẩm " + p.name + " không đủ số lượng tồn kho");
+            }
+
+            double unitPrice = (p.price != null) ? p.price : 0.0;
+            OrderProduct op = new OrderProduct(order, p, qty, unitPrice);
+            orderProductRepository.persist(op);
+
+            subtotal += (unitPrice * qty);
+            totalProduct += qty;
+        }
+
+        order.totalPrice = subtotal;
+        order.totalProduct = totalProduct;
+        return order;
     }
 
     @Transactional
@@ -120,57 +235,107 @@ public class OrderService {
     }
 
     public enum StatusUpdateOutcome {
-        UPDATED, INVALID_DATA, NOT_FOUND, INVALID_TRANSITION
+        UPDATED, INVALID_DATA, NOT_FOUND, FINALIZED, INVALID_TRANSITION, MISSING_CANCEL_REASON
+    }
+
+    public static class StatusUpdateResult {
+        public final StatusUpdateOutcome outcome;
+        public final String message;
+
+        public StatusUpdateResult(StatusUpdateOutcome outcome, String message) {
+            this.outcome = outcome;
+            this.message = message;
+        }
+
+        public boolean isSuccess() {
+            return outcome == StatusUpdateOutcome.UPDATED;
+        }
     }
 
     @Transactional
     public StatusUpdateOutcome updateOrderStatusWithValidation(Long orderId, String newStatus) {
+        return updateOrderStatus(orderId, newStatus, null).outcome;
+    }
+
+    @Transactional
+    public StatusUpdateResult updateOrderStatus(Long orderId, String newStatus, String cancelReason) {
         if (orderId == null || newStatus == null || newStatus.trim().isEmpty()) {
-            return StatusUpdateOutcome.INVALID_DATA;
+            return new StatusUpdateResult(StatusUpdateOutcome.INVALID_DATA, "Dữ liệu cập nhật trạng thái không hợp lệ");
         }
         Order order = orderRepository.findById(orderId);
         if (order == null) {
-            return StatusUpdateOutcome.NOT_FOUND;
+            return new StatusUpdateResult(StatusUpdateOutcome.NOT_FOUND, "Không tìm thấy đơn hàng #" + orderId);
         }
 
         String currentStatus = (order.status != null) ? order.status.trim().toUpperCase() : "PENDING";
         String targetStatus = newStatus.trim().toUpperCase();
 
-        boolean validTransition = false;
-        if ("PENDING".equals(currentStatus)) {
-            validTransition = "PROCESSING".equals(targetStatus) || "COMPLETED".equals(targetStatus) || "CANCELLED".equals(targetStatus);
-        } else if ("PROCESSING".equals(currentStatus)) {
-            validTransition = "COMPLETED".equals(targetStatus) || "CANCELLED".equals(targetStatus);
-        } else if ("COMPLETED".equals(currentStatus)) {
-            validTransition = "CANCELLED".equals(targetStatus);
+        // Đơn đã hoàn thành hoặc đã hủy thì khóa cứng, không cho phép thay đổi dưới mọi hình thức
+        if ("COMPLETED".equals(currentStatus) || "CANCELLED".equals(currentStatus)) {
+            return new StatusUpdateResult(
+                    StatusUpdateOutcome.FINALIZED,
+                    "Đơn hàng đã chốt, không thể thay đổi trạng thái"
+            );
         }
 
-        if (!validTransition && !currentStatus.equals(targetStatus)) {
-            return StatusUpdateOutcome.INVALID_TRANSITION;
+        // Chặn chuyển lùi từ PROCESSING về PENDING
+        if ("PROCESSING".equals(currentStatus) && "PENDING".equals(targetStatus)) {
+            return new StatusUpdateResult(
+                    StatusUpdateOutcome.INVALID_TRANSITION,
+                    "Không thể chuyển lùi đơn hàng từ Đang xử lý về Chờ xử lý"
+            );
         }
 
-        if ("CANCELLED".equals(targetStatus) && !"CANCELLED".equals(currentStatus)) {
+        // Ràng buộc chuyển trạng thái một chiều: PENDING -> PROCESSING | CANCELLED, PROCESSING -> COMPLETED | CANCELLED
+        boolean validTransition =
+                ("PENDING".equals(currentStatus) && ("PROCESSING".equals(targetStatus) || "CANCELLED".equals(targetStatus)))
+                || ("PROCESSING".equals(currentStatus) && ("COMPLETED".equals(targetStatus) || "CANCELLED".equals(targetStatus)));
+
+        if (!validTransition) {
+            return new StatusUpdateResult(
+                    StatusUpdateOutcome.INVALID_TRANSITION,
+                    "Chuyển trạng thái không hợp lệ (" + toDisplayStatus(currentStatus) + " -> " + toDisplayStatus(targetStatus) + ")"
+            );
+        }
+
+        if ("CANCELLED".equals(targetStatus)) {
+            String trimmedReason = (cancelReason != null) ? cancelReason.trim() : "";
+            if (trimmedReason.isEmpty()) {
+                return new StatusUpdateResult(
+                        StatusUpdateOutcome.MISSING_CANCEL_REASON,
+                        "Vui lòng nhập lý do hủy đơn"
+                );
+            }
             restoreStockForOrder(order.id);
+            order.cancelReason = trimmedReason;
         }
 
+        LocalDateTime now = LocalDateTime.now();
         order.status = targetStatus;
-        order.updatedDate = LocalDateTime.now();
-        return StatusUpdateOutcome.UPDATED;
+        order.updatedAt = now;
+        order.updatedDate = now;
+        return new StatusUpdateResult(StatusUpdateOutcome.UPDATED, "Cập nhật trạng thái đơn hàng thành công");
+    }
+
+    private String toDisplayStatus(String status) {
+        if ("PENDING".equals(status)) return "Chờ xử lý";
+        if ("PROCESSING".equals(status)) return "Đang xử lý";
+        if ("COMPLETED".equals(status)) return "Hoàn thành";
+        if ("CANCELLED".equals(status)) return "Đã hủy";
+        return status;
     }
 
     @Transactional
     public void cancelOrder(Long id) {
+        cancelOrder(id, "Hủy bởi quản trị viên");
+    }
+
+    @Transactional
+    public StatusUpdateResult cancelOrder(Long id, String cancelReason) {
         if (id == null) {
-            return;
+            return new StatusUpdateResult(StatusUpdateOutcome.INVALID_DATA, "Mã đơn hàng không hợp lệ");
         }
-        Order order = orderRepository.findById(id);
-        if (order != null) {
-            if (!"CANCELLED".equalsIgnoreCase(order.status)) {
-                restoreStockForOrder(order.id);
-            }
-            order.status = "CANCELLED";
-            order.updatedDate = LocalDateTime.now();
-        }
+        return updateOrderStatus(id, "CANCELLED", cancelReason);
     }
 
     private void restoreStockForOrder(Long orderId) {
@@ -178,11 +343,20 @@ public class OrderService {
         List<OrderProduct> items = orderProductRepository.findByOrderId(orderId);
         for (OrderProduct item : items) {
             if (item.product != null && item.quantity != null && item.quantity > 0) {
-                Product p = productRepository.findById(item.product.id);
-                if (p != null) {
-                    p.quantity = (p.quantity != null ? p.quantity : 0) + item.quantity;
-                }
+                productRepository.incrementStockAtomically(item.product.id, item.quantity);
             }
+        }
+    }
+
+    public static class InsufficientStockException extends RuntimeException {
+        public InsufficientStockException(String message) {
+            super(message);
+        }
+    }
+
+    public static class ExpiredProductException extends RuntimeException {
+        public ExpiredProductException(String message) {
+            super(message);
         }
     }
 
@@ -223,11 +397,14 @@ public class OrderService {
             managedUser.phone = customerPhone.trim();
         }
 
-        for (CartProduct cp : cart.cartProducts) {
-            Product p = cp.product;
-            if (cp.quantity > p.quantity) {
-                return CheckoutResult.error("Sản phẩm [" + p.name + "] hiện chỉ còn " + p.quantity + " hộp trong kho. Vui lòng giảm số lượng để tiếp tục!");
-            }
+        // Sắp xếp theo product.id để khóa dòng nhất quán, tránh deadlock khi nhiều người đặt cùng lúc
+        List<CartProduct> orderedItems = cart.cartProducts.stream()
+                .filter(cp -> cp != null && cp.product != null && cp.quantity != null && cp.quantity > 0)
+                .sorted((a, b) -> Integer.compare(a.product.id, b.product.id))
+                .toList();
+
+        if (orderedItems.isEmpty()) {
+            return CheckoutResult.error("Giỏ hàng trống");
         }
 
         Order order = new Order();
@@ -240,14 +417,25 @@ public class OrderService {
         double subtotal = 0.0;
         int totalProduct = 0;
 
-        for (CartProduct cp : cart.cartProducts) {
-            OrderProduct op = new OrderProduct(order, cp.product, cp.quantity, cp.product.price);
+        for (CartProduct cp : orderedItems) {
+            Product p = productRepository.findById(cp.product.id);
+            if (p == null || !p.isActiveFlag()) {
+                String name = (p != null) ? p.name : cp.product.name;
+                throw new ExpiredProductException("Sản phẩm [" + name + "] đã ngừng kinh doanh, không thể đặt hàng");
+            }
+            if (p.isExpired()) {
+                throw new ExpiredProductException("Thuốc [" + p.name + "] đã hết hạn sử dụng, không thể đặt hàng");
+            }
+
+            int updatedRows = productRepository.decrementStockAtomically(p.id, cp.quantity);
+            if (updatedRows == 0) {
+                throw new InsufficientStockException("Sản phẩm " + p.name + " không đủ số lượng tồn kho");
+            }
+
+            OrderProduct op = new OrderProduct(order, p, cp.quantity, p.price);
             orderProductRepository.persist(op);
 
-            Product p = cp.product;
-            p.quantity = p.quantity - cp.quantity;
-
-            subtotal += (cp.product.price * cp.quantity);
+            subtotal += (p.price * cp.quantity);
             totalProduct += cp.quantity;
         }
 

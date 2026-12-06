@@ -73,13 +73,16 @@ public class AccountResource {
 
     @POST
     @Path("/orders/{id}/cancel")
-    public Response cancelOrder(@PathParam("id") Long id) {
+    public Response cancelOrder(
+            @PathParam("id") Long id,
+            @RestForm String cancelReason
+    ) {
         User user = userService.getCurrentUser(identity);
         if (user == null) {
             return Response.seeOther(URI.create("/login")).build();
         }
 
-        boolean ok = orderService.cancelOwnPendingOrder(id, user.id);
+        boolean ok = orderService.cancelOwnPendingOrder(id, user.id, cancelReason);
         if (!ok) {
             return Response.seeOther(URI.create("/orders?error=cannot_cancel")).build();
         }

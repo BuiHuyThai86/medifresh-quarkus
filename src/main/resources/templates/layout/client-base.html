@@ -10,7 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"/>
-    <link rel="stylesheet" href="/client/css/client-shared.css?v=2">
+    <link rel="stylesheet" href="/client/css/client-shared.css?v=3">
+    <link rel="stylesheet" href="/client/css/ai-pharmacist.css?v=1">
     {#insert styles}{/}
 </head>
 <body>
@@ -241,9 +242,68 @@
     </div>
 </footer>
 
+<!-- =========================================================================
+     WIDGET TRỢ LÝ DƯỢC SĨ AI (FLOATING CHAT)
+     ========================================================================= -->
+<button type="button" class="ai-fab-btn" id="aiPharmacistFab" aria-label="Mở Trợ lý Dược sĩ AI">
+    <span class="ai-fab-icon"><i class="bi bi-robot"></i></span>
+    <span>Tư vấn Dược sĩ AI</span>
+</button>
+
+<div class="ai-chat-window" id="aiChatWindow" role="dialog" aria-label="Trợ lý Dược sĩ AI MediFresh">
+    <div class="ai-chat-header">
+        <div class="d-flex align-items-center gap-2">
+            <div class="ai-avatar-badge">
+                <i class="bi bi-robot"></i>
+                <span class="ai-online-dot"></span>
+            </div>
+            <div>
+                <div class="fw-bold" style="font-size: 0.95rem; line-height: 1.2;">Dược sĩ AI MediFresh</div>
+                <div class="text-white-50" style="font-size: 0.74rem;">Tra cứu kho thuốc thật • Trực tuyến 24/7</div>
+            </div>
+        </div>
+        <div class="ai-header-actions d-flex align-items-center gap-1">
+            <button type="button" id="aiChatResetBtn" title="Cuộc trò chuyện mới">
+                <i class="bi bi-arrow-clockwise"></i>
+            </button>
+            <button type="button" id="aiChatCloseBtn" title="Thu gọn">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="ai-chat-messages" id="aiChatMessages">
+        <div class="ai-msg-row bot">
+            <div class="ai-msg-bubble">
+                Xin chào! Tôi là <strong>Dược sĩ AI MediFresh</strong>. Bạn đang gặp triệu chứng gì hoặc cần tìm loại thuốc nào để tôi tra cứu kho và tư vấn giúp bạn?
+            </div>
+        </div>
+    </div>
+
+    <div class="ai-quick-prompts">
+        <button type="button" class="ai-quick-btn" data-prompt="Tư vấn thuốc đau họng, ho nhẹ">
+            <i class="bi bi-chat-left-heart me-1"></i>Tư vấn thuốc đau họng, ho nhẹ
+        </button>
+        <button type="button" class="ai-quick-btn" data-prompt="Thuốc hạ sốt, giảm đau cho người lớn">
+            <i class="bi bi-thermometer-half me-1"></i>Thuốc hạ sốt, giảm đau cho người lớn
+        </button>
+        <button type="button" class="ai-quick-btn" data-prompt="Vitamin tăng sức đề kháng">
+            <i class="bi bi-shield-plus me-1"></i>Vitamin tăng sức đề kháng
+        </button>
+    </div>
+
+    <form class="ai-chat-input-bar" id="aiChatForm">
+        <input type="text" id="aiChatInput" placeholder="Nhập triệu chứng hoặc tên thuốc..." autocomplete="off" required>
+        <button type="submit" class="ai-chat-send-btn" id="aiChatSendBtn" title="Gửi câu hỏi">
+            <i class="bi bi-send-fill"></i>
+        </button>
+    </form>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="/client/js/search-suggest.js"></script>
 <script src="/client/js/cart-ajax.js"></script>
+<script src="/client/js/ai-pharmacist.js?v=1"></script>
 <script>
 function handleConsult(e) {
     e.preventDefault();

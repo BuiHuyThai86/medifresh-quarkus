@@ -123,22 +123,7 @@ public class CheckoutResource {
 
             OrderService.CheckoutResult result = orderService.placeOrder(user, shippingAddress, customerPhone);
             if (!result.isSuccess()) {
-                DecimalFormat formatter = new DecimalFormat("#,###");
-                double subtotal = cart.cartProducts.stream()
-                        .mapToDouble(item -> item.quantity * item.product.price)
-                        .sum();
-                double total = subtotal + OrderService.SHIPPING_FEE;
-
-                return Response.ok(checkoutTemplate
-                        .data("user", user)
-                        .data("cartProducts", cart.cartProducts)
-                        .data("cartCount", cart.sum != null ? cart.sum : 0)
-                        .data("subtotal", formatter.format(subtotal))
-                        .data("shipping", formatter.format(OrderService.SHIPPING_FEE))
-                        .data("total", formatter.format(total))
-                        .data("identity", identity)
-                        .data("activeNav", "cart")
-                        .data("error", result.errorMessage)).build();
+                return renderCheckoutError(user, cart, result.errorMessage);
             }
 
             Order order = result.order;
@@ -154,15 +139,44 @@ public class CheckoutResource {
                     .data("finalAmount", finalAmount)
                     .data("identity", identity)
                     .data("activeNav", "orders")).build();
+        } catch (OrderService.InsufficientStockException | OrderService.ExpiredProductException e) {
+            LOG.warnf("Checkout blocked: %s", e.getMessage());
+            User currentUser = userService.getCurrentUser(identity);
+            Cart cart = currentUser != null ? cartService.getCartByUserId(currentUser.id) : null;
+            return renderCheckoutError(currentUser, cart, e.getMessage());
         } catch (Exception e) {
             LOG.error("Error processing checkout", e);
             User currentUser = userService.getCurrentUser(identity);
-            return Response.ok(checkoutTemplate
-                    .data("identity", identity)
-                    .data("user", currentUser)
-                    .data("cartCount", cartService.getCartCount(currentUser))
-                    .data("activeNav", "cart")
-                    .data("error", "Có lỗi xảy ra khi đặt hàng, vui lòng thử lại.")).build();
+            Cart cart = currentUser != null ? cartService.getCartByUserId(currentUser.id) : null;
+            return renderCheckoutError(currentUser, cart, "Có lỗi xảy ra khi đặt hàng, vui lòng thử lại.");
         }
+    }
+
+    private Response renderCheckoutError(User user, Cart cart, String errorMessage) {
+        if (cart != null && cart.cartProducts != null && !cart.cartProducts.isEmpty()) {
+            DecimalFormat formatter = new DecimalFormat("#,###");
+            double subtotal = cart.cartProducts.stream()
+                    .mapToDouble(item -> item.quantity * item.product.price)
+                    .sum();
+            double total = subtotal + OrderService.SHIPPING_FEE;
+
+            return Response.ok(checkoutTemplate
+                    .data("user", user)
+                    .data("cartProducts", cart.cartProducts)
+                    .data("cartCount", cart.sum != null ? cart.sum : 0)
+                    .data("subtotal", formatter.format(subtotal))
+                    .data("shipping", formatter.format(OrderService.SHIPPING_FEE))
+                    .data("total", formatter.format(total))
+                    .data("identity", identity)
+                    .data("activeNav", "cart")
+                    .data("error", errorMessage)).build();
+        }
+
+        return Response.ok(checkoutTemplate
+                .data("identity", identity)
+                .data("user", user)
+                .data("cartCount", 0)
+                .data("activeNav", "cart")
+                .data("error", errorMessage)).build();
     }
 }

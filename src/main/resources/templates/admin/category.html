@@ -11,6 +11,8 @@
 <style>
     .page-header-strip { background:linear-gradient(135deg,var(--brand-start),var(--brand-end));border-radius:1rem;box-shadow:0 1rem 2rem rgba(13,110,253,.3);color:#fff; }
     .cat-icon-box { width: 42px; height: 42px; border-radius: 10px; background: rgba(13,110,253,.1); color: var(--brand-start); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+    .category-count-link { transition: all .2s ease; }
+    .category-count-link:hover { background: var(--brand-start) !important; color: #fff !important; border-color: var(--brand-start) !important; transform: translateY(-1px); }
     .modal-content { border-radius:1rem;border:0;box-shadow:0 1rem 2rem rgba(0,0,0,.15); }
     .modal-header.bg-gradient-brand { background:linear-gradient(135deg,var(--brand-start),var(--brand-end));color:#fff;box-shadow:0 .75rem 1.5rem rgba(13,110,253,.35); }
     .filter-card { background: #fff; border-radius: 1rem; border: 1px solid rgba(0,0,0,.06); box-shadow: 0 .25rem .75rem rgba(0,0,0,.03); }
@@ -59,10 +61,16 @@
                 </div>
             {/if}
 
-            {#if errorParam == 'empty_name'}
+            {#if errorParam}
                 <div class="alert alert-danger alert-dismissible fade show rounded-4 border-danger shadow-sm d-flex align-items-center gap-3 p-3 mb-4" role="alert">
                     <i class="bi bi-exclamation-triangle-fill text-danger fs-4 flex-shrink-0"></i>
-                    <div class="small fw-semibold">Lỗi: Tên danh mục không được để trống!</div>
+                    <div class="small fw-semibold">
+                        {#if errorParam == 'empty_name'}
+                            Lỗi: Tên danh mục không được để trống!
+                        {#else}
+                            {errorParam}
+                        {/if}
+                    </div>
                     <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             {/if}
@@ -95,10 +103,12 @@
                     <thead class="table-light text-secondary small text-uppercase">
                     <tr>
                         <th class="ps-4 py-3" style="width: 70px;">ID</th>
-                        <th class="py-3" style="min-width: 250px;">Danh mục</th>
-                        <th class="py-3" style="min-width: 280px;">Mô tả</th>
+                        <th class="py-3" style="min-width: 240px;">Danh mục</th>
+                        <th class="py-3" style="min-width: 240px;">Mô tả</th>
                         <th class="text-center py-3" style="min-width: 140px;">Số sản phẩm</th>
-                        <th class="py-3" style="min-width: 150px;">Ngày tạo</th>
+                        <th class="text-center py-3" style="min-width: 90px;">Thứ tự</th>
+                        <th class="text-center py-3" style="min-width: 135px;">Trạng thái</th>
+                        <th class="py-3" style="min-width: 145px;">Ngày tạo</th>
                         <th class="text-end pe-4 py-3" style="min-width: 120px;">Thao tác</th>
                     </tr>
                     </thead>
@@ -125,16 +135,36 @@
 
                             <!-- CỘT MÔ TẢ -->
                             <td>
-                                <div class="small text-muted text-break" style="max-width: 380px;">
+                                <div class="small text-muted text-break" style="max-width: 340px;">
                                     {cat.description ?: 'Chưa có mô tả'}
                                 </div>
                             </td>
 
-                            <!-- CỘT SỐ SẢN PHẨM -->
+                            <!-- CỘT SỐ SẢN PHẨM (LINK LỌC NHANH) -->
                             <td class="text-center">
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-semibold">
+                                <a href="/admin/products?category={cat.slug}"
+                                   class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-semibold text-decoration-none category-count-link"
+                                   title="Xem danh sách sản phẩm thuộc danh mục này">
                                     <i class="bi bi-box-seam me-1"></i> {cat.productCount} sản phẩm
-                                </span>
+                                </a>
+                            </td>
+
+                            <!-- CỘT THỨ TỰ -->
+                            <td class="text-center">
+                                <span class="badge bg-light text-dark border px-2 py-1 fw-semibold">{cat.displayOrderValue}</span>
+                            </td>
+
+                            <!-- CỘT TRẠNG THÁI -->
+                            <td class="text-center">
+                                {#if cat.activeFlag}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 fw-semibold">
+                                        <i class="bi bi-eye-fill me-1"></i>Đang hiển thị
+                                    </span>
+                                {#else}
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1 fw-semibold">
+                                        <i class="bi bi-eye-slash-fill me-1"></i>Đang ẩn
+                                    </span>
+                                {/if}
                             </td>
 
                             <!-- CỘT NGÀY TẠO -->
@@ -148,15 +178,28 @@
                                     <button class="btn btn-sm btn-outline-warning rounded-pill"
                                             data-bs-toggle="modal"
                                             data-bs-target="#editCategoryModal{cat.id}"
-                                            title="Sửa tên, mô tả danh mục">
+                                            title="Sửa thông tin danh mục">
                                         <i class="bi bi-pencil-square"></i>
                                     </button>
-                                    <a href="/admin/categories/delete/{cat.id}"
-                                       onclick="return confirm('Bạn có chắc chắn muốn xóa danh mục này?')"
-                                       class="btn btn-sm btn-outline-danger rounded-pill"
-                                       title="Xóa danh mục">
-                                        <i class="bi bi-trash"></i>
-                                    </a>
+                                    {#if cat.productCount > 0}
+                                        <span class="d-inline-block" tabindex="0"
+                                              data-bs-toggle="tooltip"
+                                              title="Không thể xóa danh mục đang có {cat.productCount} sản phẩm">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-secondary rounded-pill opacity-50"
+                                                    disabled
+                                                    style="pointer-events: none;">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </span>
+                                    {#else}
+                                        <a href="/admin/categories/delete/{cat.id}"
+                                           onclick="return confirm('Bạn có chắc chắn muốn xóa danh mục này?')"
+                                           class="btn btn-sm btn-outline-danger rounded-pill"
+                                           title="Xóa danh mục">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    {/if}
                                 </div>
                             </td>
                         </tr>
@@ -164,7 +207,7 @@
 
                     {#if listCategories.isEmpty()}
                         <tr>
-                            <td colspan="6" class="text-center py-5 text-muted">
+                            <td colspan="8" class="text-center py-5 text-muted">
                                 <div class="mb-2"><i class="bi bi-grid fs-2 text-secondary"></i></div>
                                 <div class="fw-semibold text-secondary">Chưa có danh mục nào</div>
                                 <div class="small text-muted mt-1">Bấm "Thêm danh mục mới" ở góc trên để tạo danh mục.</div>
@@ -187,26 +230,52 @@
             <div class="modal-body p-4">
                 <div class="mb-3">
                     <label class="form-label fw-semibold">Tên danh mục <span class="text-danger">*</span></label>
-                    <input type="text" name="name" class="form-control form-control-lg" placeholder="VD: Thuốc tim mạch, huyết áp..." required/>
+                    <input type="text" name="name"
+                           class="form-control form-control-lg cat-name-input"
+                           data-slug-target="#addCategorySlug"
+                           placeholder="VD: Thuốc tim mạch, huyết áp..." required/>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold">Mã Slug <span class="text-danger">*</span></label>
+                        <input type="text" name="slug" id="addCategorySlug"
+                               class="form-control cat-slug-input"
+                               placeholder="tu-dong-tao-tu-ten-danh-muc" required/>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Thứ tự hiển thị</label>
+                        <input type="number" name="displayOrder" class="form-control" min="0" value="0"/>
+                    </div>
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label fw-semibold">Biểu tượng (Icon)</label>
-                    <select name="icon" class="form-select">
-                        <option value="bi-capsule">bi-capsule (Viên thuốc)</option>
-                        <option value="bi-heart-pulse">bi-heart-pulse (Tim mạch / Sức khỏe)</option>
-                        <option value="bi-lungs">bi-lungs (Hô hấp / Phổi)</option>
-                        <option value="bi-shield-plus">bi-shield-plus (Bảo hộ y tế)</option>
-                        <option value="bi-prescription2">bi-prescription2 (Đơn thuốc / Dược phẩm)</option>
-                        <option value="bi-droplet">bi-droplet (Dung dịch / Siro)</option>
-                        <option value="bi-bandaid">bi-bandaid (Sơ cứu / Băng gạc)</option>
-                        <option value="bi-grid" selected>bi-grid (Mặc định)</option>
-                    </select>
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="cat-icon-box flex-shrink-0 border border-primary-subtle" id="addCategoryIconPreview" title="Xem trước icon">
+                            <i class="bi bi-grid"></i>
+                        </div>
+                        <select name="icon" class="form-select cat-icon-select" data-preview-target="#addCategoryIconPreview">
+                            <option value="bi-capsule">bi-capsule (Viên thuốc)</option>
+                            <option value="bi-heart-pulse">bi-heart-pulse (Tim mạch / Sức khỏe)</option>
+                            <option value="bi-lungs">bi-lungs (Hô hấp / Phổi)</option>
+                            <option value="bi-shield-plus">bi-shield-plus (Bảo hộ y tế)</option>
+                            <option value="bi-prescription2">bi-prescription2 (Đơn thuốc / Dược phẩm)</option>
+                            <option value="bi-droplet">bi-droplet (Dung dịch / Siro)</option>
+                            <option value="bi-bandaid">bi-bandaid (Sơ cứu / Băng gạc)</option>
+                            <option value="bi-grid" selected>bi-grid (Mặc định)</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label fw-semibold">Mô tả danh mục</label>
                     <textarea name="description" class="form-control" rows="3" placeholder="Giới thiệu sơ lược về nhóm thuốc, đối tượng sử dụng..."></textarea>
+                </div>
+
+                <div class="form-check form-switch pt-1">
+                    <input class="form-check-input" type="checkbox" role="switch" name="isActive" id="addCategoryIsActive" value="true" checked>
+                    <label class="form-check-label fw-semibold" for="addCategoryIsActive">Hiển thị trên trang chủ</label>
                 </div>
             </div>
             <div class="modal-footer border-0 p-4 pt-0">
@@ -233,26 +302,51 @@
                 <div class="modal-body p-4">
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Tên danh mục <span class="text-danger">*</span></label>
-                        <input type="text" name="name" value="{cat.name}" class="form-control form-control-lg" required/>
+                        <input type="text" name="name" value="{cat.name}"
+                               class="form-control form-control-lg cat-name-input"
+                               data-slug-target="#editCategorySlug{cat.id}" required/>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">Mã Slug <span class="text-danger">*</span></label>
+                            <input type="text" name="slug" id="editCategorySlug{cat.id}"
+                                   value="{cat.slug}"
+                                   class="form-control cat-slug-input" required/>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Thứ tự hiển thị</label>
+                            <input type="number" name="displayOrder" class="form-control" min="0" value="{cat.displayOrderValue}"/>
+                        </div>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Biểu tượng (Icon)</label>
-                        <select name="icon" class="form-select">
-                            <option value="bi-capsule" {#if cat.icon == 'bi-capsule'}selected{/if}>bi-capsule (Viên thuốc)</option>
-                            <option value="bi-heart-pulse" {#if cat.icon == 'bi-heart-pulse'}selected{/if}>bi-heart-pulse (Tim mạch / Sức khỏe)</option>
-                            <option value="bi-lungs" {#if cat.icon == 'bi-lungs'}selected{/if}>bi-lungs (Hô hấp / Phổi)</option>
-                            <option value="bi-shield-plus" {#if cat.icon == 'bi-shield-plus'}selected{/if}>bi-shield-plus (Bảo hộ y tế)</option>
-                            <option value="bi-prescription2" {#if cat.icon == 'bi-prescription2'}selected{/if}>bi-prescription2 (Đơn thuốc / Dược phẩm)</option>
-                            <option value="bi-droplet" {#if cat.icon == 'bi-droplet'}selected{/if}>bi-droplet (Dung dịch / Siro)</option>
-                            <option value="bi-bandaid" {#if cat.icon == 'bi-bandaid'}selected{/if}>bi-bandaid (Sơ cứu / Băng gạc)</option>
-                            <option value="bi-grid" {#if cat.icon == 'bi-grid' || cat.icon == null}selected{/if}>bi-grid (Mặc định)</option>
-                        </select>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="cat-icon-box flex-shrink-0 border border-primary-subtle" id="editCategoryIconPreview{cat.id}" title="Xem trước icon">
+                                <i class="bi {cat.icon ?: 'bi-grid'}"></i>
+                            </div>
+                            <select name="icon" class="form-select cat-icon-select" data-preview-target="#editCategoryIconPreview{cat.id}">
+                                <option value="bi-capsule" {#if cat.icon == 'bi-capsule'}selected{/if}>bi-capsule (Viên thuốc)</option>
+                                <option value="bi-heart-pulse" {#if cat.icon == 'bi-heart-pulse'}selected{/if}>bi-heart-pulse (Tim mạch / Sức khỏe)</option>
+                                <option value="bi-lungs" {#if cat.icon == 'bi-lungs'}selected{/if}>bi-lungs (Hô hấp / Phổi)</option>
+                                <option value="bi-shield-plus" {#if cat.icon == 'bi-shield-plus'}selected{/if}>bi-shield-plus (Bảo hộ y tế)</option>
+                                <option value="bi-prescription2" {#if cat.icon == 'bi-prescription2'}selected{/if}>bi-prescription2 (Đơn thuốc / Dược phẩm)</option>
+                                <option value="bi-droplet" {#if cat.icon == 'bi-droplet'}selected{/if}>bi-droplet (Dung dịch / Siro)</option>
+                                <option value="bi-bandaid" {#if cat.icon == 'bi-bandaid'}selected{/if}>bi-bandaid (Sơ cứu / Băng gạc)</option>
+                                <option value="bi-grid" {#if cat.icon == 'bi-grid' || cat.icon == null}selected{/if}>bi-grid (Mặc định)</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Mô tả danh mục</label>
                         <textarea name="description" class="form-control" rows="3">{cat.description}</textarea>
+                    </div>
+
+                    <div class="form-check form-switch pt-1">
+                        <input class="form-check-input" type="checkbox" role="switch" name="isActive" id="editCategoryIsActive{cat.id}" value="true" {#if cat.activeFlag}checked{/if}>
+                        <label class="form-check-label fw-semibold" for="editCategoryIsActive{cat.id}">Hiển thị trên trang chủ</label>
                     </div>
                 </div>
                 <div class="modal-footer border-0 p-4 pt-0">
@@ -266,3 +360,64 @@
     </div>
 {/for}
 {/content}
+
+{#scripts}
+<script>
+    function toVietnameseSlug(input) {
+        if (!input) return '';
+        return input.trim().toLowerCase()
+            .replace(/[áàảãạăắằẳẵặâấầẩẫậ]/g, 'a')
+            .replace(/[éèẻẽẹêếềểễệ]/g, 'e')
+            .replace(/[íìỉĩị]/g, 'i')
+            .replace(/[óòỏõọôốồổỗộơớờởỡợ]/g, 'o')
+            .replace(/[úùủũụưứừửữự]/g, 'u')
+            .replace(/[ýỳỷỹỵ]/g, 'y')
+            .replace(/đ/g, 'd')
+            .replace(/[^a-z0-9\s-]/g, '')
+            .replace(/\s+/g, '-')
+            .replace(/-+/g, '-')
+            .replace(/^-|-$/g, '');
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function(el) {
+            new bootstrap.Tooltip(el);
+        });
+
+        document.querySelectorAll('.cat-icon-select').forEach(function(selectEl) {
+            const targetSelector = selectEl.getAttribute('data-preview-target');
+            const updatePreview = function() {
+                const previewBox = document.querySelector(targetSelector);
+                if (!previewBox) return;
+                const iconEl = previewBox.querySelector('i');
+                if (iconEl) {
+                    iconEl.className = 'bi ' + (selectEl.value || 'bi-grid');
+                }
+            };
+            updatePreview();
+            selectEl.addEventListener('change', updatePreview);
+        });
+
+        document.querySelectorAll('.cat-name-input').forEach(function(nameInput) {
+            const slugSelector = nameInput.getAttribute('data-slug-target');
+            const slugInput = document.querySelector(slugSelector);
+            if (!slugInput) return;
+
+            const initialAutoSlug = toVietnameseSlug(nameInput.value);
+            if (slugInput.value && slugInput.value !== initialAutoSlug) {
+                slugInput.dataset.manual = 'true';
+            }
+
+            slugInput.addEventListener('input', function() {
+                slugInput.dataset.manual = slugInput.value.trim() ? 'true' : '';
+            });
+
+            nameInput.addEventListener('input', function() {
+                if (slugInput.dataset.manual !== 'true') {
+                    slugInput.value = toVietnameseSlug(nameInput.value);
+                }
+            });
+        });
+    });
+</script>
+{/scripts}
