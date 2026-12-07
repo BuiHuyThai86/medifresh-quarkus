@@ -11,6 +11,10 @@
     --border-color: #e2e8f0;
 }
 
+html {
+    overflow-x: hidden;
+}
+
 body {
     background-color: #f8fafc;
     color: var(--text-main);
@@ -22,6 +26,11 @@ body {
     padding: 0;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
+}
+
+img {
+    max-width: 100%;
+    height: auto;
 }
 
 /* 1. KHUNG CONTAINER CÂN ĐỐI CHUẨN E-COMMERCE (max-width: 1360px, căn giữa) */
@@ -390,14 +399,15 @@ body {
 
 @media (max-width: 768px) {
     .products-grid-5 {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 0.85rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
     }
 }
 
 @media (max-width: 480px) {
     .products-grid-5 {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem;
     }
 }
 
@@ -597,18 +607,83 @@ body {
 
 @media (max-width: 768px) {
     .featured-showcase-box {
-        padding: 1.15rem 1rem 1.35rem;
+        padding: 1rem 0.85rem 1.2rem;
         border-radius: 18px;
     }
+    .featured-products-track {
+        gap: 0.7rem;
+    }
     .featured-product-slide {
-        flex: 0 0 calc((100% - 1rem) / 2);
-        min-width: 175px;
+        flex: 0 0 calc((100% - 0.7rem) / 2);
+        min-width: 0;
+    }
+    .toast-container-fixed {
+        right: 12px;
+        left: 12px;
+        top: 4.5rem;
     }
 }
 
-@media (max-width: 480px) {
-    .featured-product-slide {
-        flex: 0 0 80%;
+@media (max-width: 576px) {
+    .site-header .navbar-brand .fs-4 {
+        font-size: 1.15rem !important;
+    }
+    .featured-title-pill {
+        font-size: 1rem;
+        padding: 0.35rem 0.85rem;
+    }
+    .pharmacy-product-card {
+        padding: 10px 10px 12px;
+        border-radius: 14px;
+    }
+    .pharmacy-card-top {
+        margin-bottom: 6px;
+        gap: 4px;
+    }
+    .origin-badge {
+        font-size: 0.66rem;
+        padding: 2px 6px 2px 3px;
+        gap: 4px;
+    }
+    .origin-flag-dot {
+        width: 12px;
+        height: 12px;
+    }
+    .discount-badge-pill {
+        font-size: 0.68rem;
+        padding: 2px 6px;
+    }
+    .pharmacy-img-box {
+        height: 120px;
+        margin-bottom: 8px;
+        padding: 4px;
+    }
+    .pharmacy-title-link {
+        font-size: 0.83rem;
+        line-height: 1.35;
+        height: 2.7em;
+        -webkit-line-clamp: 2;
+        margin-bottom: 6px;
+    }
+    .pharmacy-price-main {
+        font-size: 0.95rem;
+    }
+    .pharmacy-price-unit {
+        font-size: 0.74rem;
+    }
+    .pharmacy-price-old {
+        font-size: 0.73rem;
+    }
+    .packaging-pill {
+        font-size: 0.68rem;
+        padding: 2px 8px;
+    }
+    .pharmacy-card-footer {
+        margin-top: 10px;
+    }
+    .pharmacy-buy-btn {
+        padding: 0.45rem 0.6rem;
+        font-size: 0.82rem;
     }
 }
 

@@ -320,3 +320,27 @@
 .ai-chat-send-btn:hover:not(:disabled) {
     transform: scale(1.06);
 }
+
+@media (max-width: 576px) {
+    .ai-chat-window {
+        width: calc(100vw - 24px);
+        max-width: calc(100vw - 24px);
+        right: 12px;
+        left: 12px;
+        bottom: 12px;
+        height: 75vh;
+        max-height: 75vh;
+        border-radius: 16px;
+    }
+
+    .ai-fab-btn {
+        bottom: 12px;
+        right: 12px;
+        padding: 0.6rem 0.95rem;
+        font-size: 0.84rem;
+    }
+
+    .ai-chat-messages {
+        padding: 0.85rem;
+    }
+}
