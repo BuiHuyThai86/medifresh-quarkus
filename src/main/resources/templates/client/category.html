@@ -51,43 +51,56 @@
 
   <div id="productGrid" class="products-grid-5">
     {#for p in products}
-      <div class="product-card product-card-wrapper"
+      <div class="pharmacy-product-card product-card-wrapper"
            data-category="{p.categorySlug}"
            data-name="{p.name}">
 
-        <div class="product-img-box">
-          {#if p.isHot}
-            <span class="product-badge-corner bg-danger text-white">HOT</span>
-          {#else if p.isNew}
-            <span class="product-badge-corner bg-warning text-dark">MỚI</span>
-          {/if}
-
-          <a href="/product/{p.id}" class="d-flex align-items-center justify-content-center h-100 w-100">
-            <img src="/uploads/user/{p.image}" alt="{p.name}" onerror="this.src='https://via.placeholder.com/200?text=No+Image'"/>
-          </a>
+        <div>
+          <div class="pharmacy-card-top">
+            <span class="origin-badge" title="Xuất xứ: {p.displayOriginCountry}">
+              <span class="origin-flag-dot flag-{p.originCode}"></span>
+              <span>{p.displayOriginCountry}</span>
+            </span>
+            {#if p.hasDiscount()}
+              <span class="discount-badge-pill">-{p.effectiveDiscountPercent}%</span>
+            {/if}
+          </div>
         </div>
 
-        <div class="product-body-content">
-          <a href="/product/{p.id}" class="product-title-link" title="{p.name}">
+        <div class="pharmacy-card-body">
+          <a href="/product/{p.id}" class="pharmacy-img-box">
+            <img src="/uploads/user/{p.image}" alt="{p.name}" onerror="this.src='https://via.placeholder.com/200?text=No+Image'"/>
+          </a>
+
+          <a href="/product/{p.id}" class="pharmacy-title-link" title="{p.name}">
             {p.name}
           </a>
 
-          <div class="product-desc-text">
-            {p.shortDesc}
-          </div>
-
-          <div class="product-bottom-row">
-            <div class="product-price-val">
-              {p.formattedPrice}₫
+          <div class="pharmacy-meta-block">
+            <div class="pharmacy-price-row">
+              <span class="pharmacy-price-main">{p.formattedPriceDots}đ</span>
+              <span class="pharmacy-price-unit">/ {p.displayUnit}</span>
             </div>
-
-            <form action="/cart/add" method="post" class="m-0 ajax-cart-form">
-              <input type="hidden" name="id" value="{p.id}">
-              <button type="submit" class="btn btn-primary btn-add-cart-pill">
-                <i class="bi bi-bag-plus"></i> Thêm
-              </button>
-            </form>
+            <div class="pharmacy-price-old">
+              {#if p.hasDiscount()}
+                {p.formattedOriginalPrice}đ
+              {/if}
+            </div>
+            <span class="packaging-pill" title="{p.displayPackagingSpec}">
+              {p.displayPackagingSpec}
+            </span>
           </div>
+        </div>
+
+        <div class="pharmacy-card-footer">
+          <form action="/cart/add" method="post" class="m-0 ajax-cart-form">
+            <input type="hidden" name="id" value="{p.id}">
+            <button type="submit"
+                    class="btn btn-primary w-100 rounded-pill fw-semibold pharmacy-buy-btn"
+                    {#if p.quantity == null || p.quantity <= 0}disabled{/if}>
+              {#if p.quantity == null || p.quantity <= 0}Tạm hết hàng{#else}Chọn mua{/if}
+            </button>
+          </form>
         </div>
       </div>
     {/for}

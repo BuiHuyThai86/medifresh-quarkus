@@ -143,12 +143,22 @@ public class AdminProductResource {
             @RestForm("id") Integer id,
             @RestForm("name") String name,
             @RestForm("price") Double price,
+            @RestForm("originalPrice") Long originalPrice,
+            @RestForm("discountPercent") Integer discountPercent,
+            @RestForm("originCountry") String originCountry,
+            @RestForm("packagingSpec") String packagingSpec,
             @RestForm("shortDesc") String shortDesc,
             @RestForm("isHot") boolean isHot,
             @RestForm("isNew") boolean isNew,
             @RestForm("imageFile") FileUpload imageFile,
             @RestForm("quantity") Integer quantity,
             @RestForm("detailDesc") String detailDesc,
+            @RestForm("dosageForm") String dosageForm,
+            @RestForm("registrationNumber") String registrationNumber,
+            @RestForm("usesAndEffects") String usesAndEffects,
+            @RestForm("dosageAndUsage") String dosageAndUsage,
+            @RestForm("precautions") String precautions,
+            @RestForm("storageAndExpiry") String storageAndExpiry,
             @RestForm("expireDate") String expireDate,
             @RestForm("categoryId") Integer categoryId,
             @RestForm("category") String categoryParam
@@ -159,12 +169,31 @@ public class AdminProductResource {
         }
 
         product.name = name;
-        product.price = price;
+        product.price = (price != null && price >= 0) ? (double) Math.round(price) : 0.0;
+        product.originalPrice = (originalPrice != null && originalPrice > 0) ? originalPrice : null;
+        if (product.originalPrice != null && product.originalPrice > product.price) {
+            if (discountPercent != null && discountPercent > 0) {
+                product.discountPercent = Math.min(99, discountPercent);
+            } else {
+                int computed = (int) Math.round(((product.originalPrice - product.price) / (double) product.originalPrice) * 100.0);
+                product.discountPercent = (computed > 0 && computed < 100) ? computed : null;
+            }
+        } else {
+            product.discountPercent = null;
+        }
+        product.originCountry = (originCountry != null && !originCountry.trim().isEmpty()) ? originCountry.trim() : null;
+        product.packagingSpec = (packagingSpec != null && !packagingSpec.trim().isEmpty()) ? packagingSpec.trim() : null;
         product.shortDesc = shortDesc;
         product.isHot = isHot;
         product.isNew = isNew;
         product.quantity = (quantity != null) ? quantity : 0;
         product.detailDesc = (detailDesc != null) ? detailDesc : "";
+        product.dosageForm = (dosageForm != null && !dosageForm.trim().isEmpty()) ? dosageForm.trim() : null;
+        product.registrationNumber = (registrationNumber != null && !registrationNumber.trim().isEmpty()) ? registrationNumber.trim() : null;
+        product.usesAndEffects = (usesAndEffects != null && !usesAndEffects.trim().isEmpty()) ? usesAndEffects.trim() : null;
+        product.dosageAndUsage = (dosageAndUsage != null && !dosageAndUsage.trim().isEmpty()) ? dosageAndUsage.trim() : null;
+        product.precautions = (precautions != null && !precautions.trim().isEmpty()) ? precautions.trim() : null;
+        product.storageAndExpiry = (storageAndExpiry != null && !storageAndExpiry.trim().isEmpty()) ? storageAndExpiry.trim() : null;
 
         if (categoryId != null) {
             product.category = productService.findCategoryById(categoryId);

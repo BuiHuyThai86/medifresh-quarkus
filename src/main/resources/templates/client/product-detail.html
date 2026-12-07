@@ -315,7 +315,7 @@
         <div class="d-flex align-items-center flex-wrap gap-2 text-muted small mb-2">
           <span>Thương hiệu: <strong class="text-primary">MediFresh Pharma</strong></span>
           <span>•</span>
-          <span>Xuất xứ: <strong>Việt Nam</strong></span>
+          <span>Xuất xứ: <strong>{product.displayOriginCountry}</strong></span>
           <span>•</span>
           <span>Mã SP: <strong class="text-secondary">MF-00{product.id}</strong></span>
         </div>
@@ -359,9 +359,11 @@
         <!-- KHUNG GIÁ NỔI BẬT PHONG CÁCH LONG CHÂU -->
         <div class="price-box mb-3">
           <div class="d-flex align-items-baseline flex-wrap gap-3 mb-1">
-            <span class="current-price">{product.formattedPrice}₫</span>
-            <span class="original-price">{originalPrice ?: product.formattedPrice}₫</span>
-            <span class="discount-pill">-{discountPercent ?: 15}%</span>
+            <span class="current-price">{product.formattedPriceDots}đ</span>
+            {#if hasDiscount}
+              <span class="original-price">{originalPrice}đ</span>
+              <span class="discount-pill">-{discountPercent}%</span>
+            {/if}
           </div>
           <div class="small text-muted">
             <i class="bi bi-info-circle me-1"></i> Giá đã bao gồm thuế VAT & áp dụng khi mua trực tuyến
@@ -370,9 +372,9 @@
 
         <!-- CHỌN ĐƠN VỊ TÍNH -->
         <div class="mb-3">
-          <label class="form-label fw-semibold text-dark small mb-2">Đơn vị tính:</label>
+          <label class="form-label fw-semibold text-dark small mb-2">Quy cách đóng gói:</label>
           <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-unit active"><i class="bi bi-check2-circle me-1"></i>Hộp</button>
+            <button type="button" class="btn btn-unit active"><i class="bi bi-check2-circle me-1"></i>{product.displayPackagingSpec}</button>
           </div>
         </div>
 
@@ -500,11 +502,14 @@
           <span>Mô tả sản phẩm</span>
         </div>
         <div class="detail-content text-secondary lh-lg">
-          <p class="lead fs-6 text-dark fw-medium">{product.shortDesc}</p>
-          <div class="my-3">
-            {product.detailDesc}
-          </div>
-          <p>Sản phẩm được nghiên cứu và bào chế theo quy chuẩn chất lượng nghiêm ngặt của Bộ Y tế, bảo đảm an toàn dược tính và hiệu quả sinh học tối đa khi đi vào cơ thể.</p>
+          {#if product.shortDesc}
+            <p class="lead fs-6 text-dark fw-medium" style="white-space: pre-line;">{product.shortDesc}</p>
+          {/if}
+          {#if product.detailDesc}
+            <div class="my-3" style="white-space: pre-line;">{product.detailDesc}</div>
+          {#else}
+            <div class="my-3 text-muted fst-italic">Đang cập nhật thông tin mô tả chi tiết từ nhà sản xuất.</div>
+          {/if}
 
           <!-- Bảng tóm tắt thông số -->
           <div class="table-responsive mt-3">
@@ -515,16 +520,20 @@
                   <td>{product.name}</td>
                 </tr>
                 <tr>
+                  <th>Xuất xứ</th>
+                  <td>{product.displayOriginCountry}</td>
+                </tr>
+                <tr>
                   <th>Dạng bào chế</th>
-                  <td>Viên nén / Viên sủi / Hỗn dịch uống</td>
+                  <td>{product.displayDosageForm}</td>
                 </tr>
                 <tr>
                   <th>Quy cách đóng gói</th>
-                  <td>Hộp / Vỉ tiêu chuẩn nhà sản xuất</td>
+                  <td>{product.displayPackagingSpec}</td>
                 </tr>
                 <tr>
                   <th>Số đăng ký lưu hành</th>
-                  <td>VD-28492-18 (Cục Quản lý Dược)</td>
+                  <td>{product.displayRegistrationNumber}</td>
                 </tr>
               </tbody>
             </table>
@@ -539,13 +548,7 @@
           <span>Công dụng & Tác dụng chính</span>
         </div>
         <div class="detail-content text-secondary lh-lg">
-          <p>Sản phẩm đem lại nhiều lợi ích thiết thực cho sức khỏe người sử dụng:</p>
-          <ul class="ps-3 mb-3">
-            <li class="mb-2">Hỗ trợ làm giảm nhanh các triệu chứng khó chịu, cải thiện thể trạng và tăng cường sức đề kháng.</li>
-            <li class="mb-2">Bổ sung hoạt chất thiết yếu cho các cơ quan, thúc đẩy quá trình hồi phục tự nhiên của cơ thể.</li>
-            <li class="mb-2">Duy trì sự cân bằng vi chất, giúp cơ thể dẻo dai và hạn chế nguy cơ tái phát.</li>
-            <li>Được tin dùng bởi các bác sĩ và chuyên gia y tế tại các cơ sở khám chữa bệnh uy tín.</li>
-          </ul>
+          <div style="white-space: pre-line;">{product.displayUsesAndEffects}</div>
         </div>
       </div>
 
@@ -556,15 +559,7 @@
           <span>Cách dùng & Liều lượng khuyến cáo</span>
         </div>
         <div class="detail-content text-secondary lh-lg">
-          <h6 class="fw-bold text-dark mb-2">Cách dùng:</h6>
-          <p class="mb-3">Uống trực tiếp với lượng nước vừa đủ (khoảng 150 - 200ml nước lọc ấm). Nên sử dụng sau bữa ăn khoảng 30 phút hoặc theo đúng chỉ dẫn của bác sĩ / dược sĩ chuyên môn.</p>
-
-          <h6 class="fw-bold text-dark mb-2">Liều lượng khuyến cáo:</h6>
-          <ul class="ps-3 mb-0">
-            <li class="mb-2"><strong>Người lớn và trẻ em trên 12 tuổi:</strong> Dùng 1 - 2 lần mỗi ngày, mỗi lần 1 đơn vị tiêu chuẩn.</li>
-            <li class="mb-2"><strong>Trẻ em từ 6 - 12 tuổi:</strong> Dùng 1 lần mỗi ngày, hoặc tham khảo ý kiến nhân viên y tế trước khi dùng.</li>
-            <li><strong>Không tự ý tăng liều</strong> vượt quá liều lượng quy định trên tờ hướng dẫn sử dụng kèm theo.</li>
-          </ul>
+          <div style="white-space: pre-line;">{product.displayDosageAndUsage}</div>
         </div>
       </div>
 
@@ -575,18 +570,10 @@
           <span>Lưu ý & Chống chỉ định</span>
         </div>
         <div class="detail-content text-secondary lh-lg">
-          <div class="alert alert-warning border-0 d-flex gap-3 align-items-start mb-3">
+          <div class="alert alert-warning border-0 d-flex gap-3 align-items-start mb-0">
             <i class="bi bi-exclamation-circle-fill text-warning fs-4 flex-shrink-0"></i>
-            <div>
-              <strong>Thận trọng khi sử dụng:</strong>
-              <div>Đọc kỹ hướng dẫn sử dụng trước khi dùng. Để xa tầm tay trẻ em. Không dùng sản phẩm khi đã quá hạn sử dụng ghi trên bao bì hoặc có dấu hiệu mốc, đổi màu, chảy nước.</div>
-            </div>
+            <div style="white-space: pre-line;">{product.displayPrecautions}</div>
           </div>
-          <ul class="ps-3 mb-0">
-            <li class="mb-2">Chống chỉ định đối với người mẫn cảm hoặc dị ứng với bất kỳ thành phần nào của thuốc.</li>
-            <li class="mb-2">Phụ nữ đang mang thai hoặc cho con bú cần hỏi ý kiến bác sĩ chuyên khoa trước khi bắt đầu sử dụng.</li>
-            <li>Thông báo ngay cho bác sĩ hoặc đến cơ sở y tế gần nhất nếu gặp phải bất kỳ phản ứng phụ bất thường nào.</li>
-          </ul>
         </div>
       </div>
 
@@ -597,11 +584,13 @@
           <span>Bảo quản & Hạn sử dụng</span>
         </div>
         <div class="detail-content text-secondary lh-lg">
-          <ul class="ps-3 mb-0">
-            <li class="mb-2">Bảo quản ở nơi khô ráo, thoáng mát, nhiệt độ phòng dưới 30°C.</li>
-            <li class="mb-2">Tránh tiếp xúc trực tiếp với ánh nắng mặt trời và nơi có độ ẩm cao.</li>
-            <li>Hạn sử dụng: 36 tháng kể từ ngày sản xuất (Xem chi tiết Ngày sản xuất và Hạn sử dụng in trên vỏ hộp).</li>
-          </ul>
+          <div style="white-space: pre-line;">{product.displayStorageAndExpiry}</div>
+          {#if product.expireDate}
+            <div class="mt-3 pt-2 border-top small text-dark">
+              <i class="bi bi-calendar-check text-primary me-1"></i>
+              Hạn sử dụng lô hiện tại: <strong>{product.formattedExpireDate}</strong>
+            </div>
+          {/if}
         </div>
       </div>
 
@@ -671,9 +660,11 @@
         <div class="text-truncate">
           <div class="fw-bold text-dark text-truncate" style="max-width: 460px;">{product.name}</div>
           <div class="d-flex align-items-baseline gap-2">
-            <span class="text-primary fw-bolder fs-5">{product.formattedPrice}₫</span>
-            <small class="text-muted text-decoration-line-through small">{originalPrice}₫</small>
-            <span class="badge bg-danger rounded-pill px-2 py-0" style="font-size: 0.72rem;">-{discountPercent}%</span>
+            <span class="text-primary fw-bolder fs-5">{product.formattedPriceDots}đ</span>
+            {#if hasDiscount}
+              <small class="text-muted text-decoration-line-through small">{originalPrice}đ</small>
+              <span class="badge bg-danger rounded-pill px-2 py-0" style="font-size: 0.72rem;">-{discountPercent}%</span>
+            {/if}
           </div>
         </div>
       </div>

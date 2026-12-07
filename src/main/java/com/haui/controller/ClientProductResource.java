@@ -111,14 +111,14 @@ public class ClientProductResource {
         boolean isUnavailable = !product.isAvailableForSale();
         List<Product> relatedProducts = productService.getRelatedAvailableProducts(product.id, 4);
 
-        double priceVal = (product.price != null && product.price > 0) ? product.price : 25000;
-        int discountPercent = 15;
-        double origPrice = Math.round((priceVal / (1.0 - (discountPercent / 100.0))) / 1000.0) * 1000.0;
-        String originalPrice = String.format("%,.0f", origPrice);
+        boolean hasDiscount = product.hasDiscount();
+        int discountPercent = product.getEffectiveDiscountPercent();
+        String originalPrice = product.getFormattedOriginalPrice();
 
         return productDetailTemplate
                 .data("product", product)
                 .data("isUnavailable", isUnavailable)
+                .data("hasDiscount", hasDiscount)
                 .data("originalPrice", originalPrice)
                 .data("discountPercent", discountPercent)
                 .data("relatedProducts", relatedProducts)

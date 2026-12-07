@@ -51,7 +51,37 @@
 
                                 <div class="col-md-6">
                                     <label class="form-label fw-semibold">Giá bán (VNĐ) <span class="text-danger">*</span></label>
-                                    <input type="number" name="price" value="{product.price}" class="form-control" min="0" required/>
+                                    <input type="number" id="editPriceInput" name="price" value="{product.priceInputValue}" class="form-control" min="0" step="1" required/>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Giá gốc trước giảm (VNĐ)</label>
+                                    <input type="number" id="editOriginalPriceInput" name="originalPrice" value="{product.originalPrice ?: ''}" class="form-control" placeholder="VD: 230000 (tùy chọn)" min="0" step="1"/>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">% Giảm giá</label>
+                                    <input type="number" id="editDiscountPercentInput" name="discountPercent" value="{product.discountPercent ?: ''}" class="form-control" placeholder="VD: 20" min="0" max="99" step="1"/>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Xuất xứ</label>
+                                    <input type="text" name="originCountry" list="originCountryList" value="{product.originCountry ?: ''}" class="form-control" placeholder="VD: Việt Nam, Nhật Bản..."/>
+                                    <datalist id="originCountryList">
+                                        <option value="Việt Nam"></option>
+                                        <option value="Nhật Bản"></option>
+                                        <option value="Pháp"></option>
+                                        <option value="Đức"></option>
+                                        <option value="Mỹ"></option>
+                                        <option value="Hàn Quốc"></option>
+                                        <option value="Úc"></option>
+                                        <option value="Thụy Sĩ"></option>
+                                    </datalist>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">Quy cách đóng gói</label>
+                                    <input type="text" name="packagingSpec" value="{product.packagingSpec ?: ''}" class="form-control" placeholder="VD: Hộp 60 Viên, Chai 100ml..."/>
                                 </div>
 
                                 <div class="col-md-6">
@@ -89,6 +119,79 @@
                                     <textarea name="detailDesc" class="form-control" rows="4" required>{product.detailDesc}</textarea>
                                 </div>
 
+                                <div class="col-12 pt-2">
+                                    <hr class="my-1">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 mb-1">
+                                        <div>
+                                            <h6 class="fw-bold text-primary mb-0">
+                                                <i class="bi bi-file-medical me-1"></i> Thông tin chi tiết dược phẩm
+                                            </h6>
+                                            <div class="small text-muted">Hiển thị trực tiếp trên trang chi tiết sản phẩm cho khách hàng.</div>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-secondary rounded-pill"
+                                                    data-bs-toggle="collapse"
+                                                    data-bs-target="#editAiRefCollapse"
+                                                    aria-expanded="false">
+                                                <i class="bi bi-paperclip me-1"></i> Nguồn tham khảo
+                                            </button>
+                                            <button type="button"
+                                                    id="btnAiAutofillEdit"
+                                                    class="btn btn-sm btn-primary rounded-pill fw-semibold px-3 shadow-sm">
+                                                ✨ AI Gợi ý điền nhanh
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="collapse mt-2" id="editAiRefCollapse">
+                                        <div class="p-3 bg-light rounded-3 border">
+                                            <label for="editAiReferenceText" class="form-label small fw-semibold text-secondary mb-1">
+                                                Dán nội dung/nguồn tham khảo từ tờ hướng dẫn sử dụng (không bắt buộc)
+                                            </label>
+                                            <textarea id="editAiReferenceText"
+                                                      class="form-control form-control-sm"
+                                                      rows="3"
+                                                      placeholder="Dán đoạn thông tin từ vỏ hộp hoặc tờ HDSD để AI trích xuất chính xác hơn..."></textarea>
+                                        </div>
+                                    </div>
+
+                                    <div id="editAiAutofillError" class="alert alert-danger small py-2 px-3 mt-2 mb-0 d-none" role="alert"></div>
+                                    <div id="editAiAutofillWarning" class="alert alert-warning border-warning small py-2 px-3 mt-2 mb-0 d-none" role="alert">
+                                        <strong>⚠️ Thông tin do AI gợi ý</strong> — Dược sĩ vui lòng đối chiếu lại vỏ hộp (đặc biệt là <strong>Số đăng ký</strong> và <strong>Liều dùng</strong>) trước khi bấm Cập nhật.
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Dạng bào chế</label>
+                                    <input type="text" id="editDosageForm" name="dosageForm" value="{product.dosageForm ?: ''}" class="form-control" placeholder="VD: Viên sủi, Tuýp kem bôi, Siro uống..."/>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">Số đăng ký lưu hành</label>
+                                    <input type="text" id="editRegistrationNumber" name="registrationNumber" value="{product.registrationNumber ?: ''}" class="form-control" placeholder="VD: VD-28492-18"/>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold">Công dụng & Tác dụng chính</label>
+                                    <textarea id="editUsesAndEffects" name="usesAndEffects" class="form-control" rows="3" placeholder="Nhập các công dụng, chỉ định chính (mỗi ý một dòng)...">{product.usesAndEffects ?: ''}</textarea>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold">Cách dùng & Liều lượng khuyến cáo</label>
+                                    <textarea id="editDosageAndUsage" name="dosageAndUsage" class="form-control" rows="3" placeholder="VD: Bôi ngoài da 2-3 lần/ngày... hoặc Uống sau bữa ăn...">{product.dosageAndUsage ?: ''}</textarea>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold">Lưu ý & Chống chỉ định</label>
+                                    <textarea id="editPrecautions" name="precautions" class="form-control" rows="3" placeholder="Nhập thận trọng, chống chỉ định, đối tượng không nên dùng...">{product.precautions ?: ''}</textarea>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold">Bảo quản & Hạn sử dụng</label>
+                                    <textarea id="editStorageAndExpiry" name="storageAndExpiry" class="form-control" rows="2" placeholder="VD: Nơi khô ráo, thoáng mát, dưới 30°C, tránh ánh nắng trực tiếp...">{product.storageAndExpiry ?: ''}</textarea>
+                                </div>
+
                                 <div class="col-12 d-flex gap-4 pt-2">
                                     <div class="form-check">
                                         <input type="checkbox" name="isNew" class="form-check-input" id="isNew" value="true" {#if product.isNew}checked{/if}/>
@@ -115,3 +218,148 @@
             </div>
         </div>
 {/content}
+
+{#scripts}
+<script>
+    (function initTwoWayPriceCalculator() {
+        const priceInput = document.getElementById('editPriceInput');
+        const originalPriceInput = document.getElementById('editOriginalPriceInput');
+        const discountInput = document.getElementById('editDiscountPercentInput');
+        if (!priceInput || !originalPriceInput || !discountInput) return;
+
+        let lastEdited = 'price';
+
+        function parseIntVal(el) {
+            const raw = el.value ? el.value.trim() : '';
+            if (raw === '') return null;
+            const num = Number(raw);
+            return Number.isFinite(num) ? Math.round(num) : null;
+        }
+
+        function calcFromDiscount() {
+            const orig = parseIntVal(originalPriceInput);
+            const disc = parseIntVal(discountInput);
+            if (orig === null || orig <= 0) return;
+            if (disc === null || disc <= 0) {
+                priceInput.value = String(orig);
+                return;
+            }
+            const clampedDisc = Math.min(99, Math.max(0, disc));
+            if (clampedDisc !== disc) discountInput.value = String(clampedDisc);
+            priceInput.value = String(Math.round(orig * (100 - clampedDisc) / 100));
+        }
+
+        function calcFromPrice() {
+            const orig = parseIntVal(originalPriceInput);
+            const sale = parseIntVal(priceInput);
+            if (orig === null || orig <= 0) {
+                discountInput.value = '';
+                return;
+            }
+            if (sale === null || sale <= 0 || sale >= orig) {
+                discountInput.value = '0';
+                return;
+            }
+            const pct = Math.round(((orig - sale) / orig) * 100);
+            discountInput.value = String(Math.min(99, Math.max(0, pct)));
+        }
+
+        discountInput.addEventListener('input', function() {
+            lastEdited = 'discount';
+            calcFromDiscount();
+        });
+
+        priceInput.addEventListener('input', function() {
+            lastEdited = 'price';
+            calcFromPrice();
+        });
+
+        originalPriceInput.addEventListener('input', function() {
+            const orig = parseIntVal(originalPriceInput);
+            if (orig === null || orig <= 0) {
+                discountInput.value = '';
+                return;
+            }
+            const disc = parseIntVal(discountInput);
+            const sale = parseIntVal(priceInput);
+            if (lastEdited === 'discount' && disc !== null && disc > 0) {
+                calcFromDiscount();
+            } else if (sale !== null && sale > 0) {
+                calcFromPrice();
+            } else if (disc !== null && disc > 0) {
+                calcFromDiscount();
+            }
+        });
+    })();
+
+    (function initEditAiAutofill() {
+        const btn = document.getElementById('btnAiAutofillEdit');
+        if (!btn) return;
+        const form = btn.closest('form');
+        const nameInput = form ? form.querySelector('input[name="name"]') : null;
+        const refInput = document.getElementById('editAiReferenceText');
+        const errorBox = document.getElementById('editAiAutofillError');
+        const warningBox = document.getElementById('editAiAutofillWarning');
+
+        const fields = {
+            dosageForm: document.getElementById('editDosageForm'),
+            registrationNumber: document.getElementById('editRegistrationNumber'),
+            usesAndEffects: document.getElementById('editUsesAndEffects'),
+            dosageAndUsage: document.getElementById('editDosageAndUsage'),
+            precautions: document.getElementById('editPrecautions'),
+            storageAndExpiry: document.getElementById('editStorageAndExpiry')
+        };
+
+        btn.addEventListener('click', async function() {
+            const productName = nameInput ? nameInput.value.trim() : '';
+            if (!productName) {
+                if (errorBox) {
+                    errorBox.textContent = 'Vui lòng nhập Tên sản phẩm / Thuốc trước khi bấm AI gợi ý.';
+                    errorBox.classList.remove('d-none');
+                }
+                if (nameInput) nameInput.focus();
+                return;
+            }
+
+            if (errorBox) errorBox.classList.add('d-none');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Đang tra cứu...';
+
+            try {
+                const response = await fetch('/admin/api/products/ai-autofill', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        productName: productName,
+                        referenceText: refInput ? refInput.value.trim() : ''
+                    })
+                });
+
+                const payload = await response.json();
+                if (!response.ok || !payload.success || !payload.data) {
+                    throw new Error(payload.message || 'Không thể lấy gợi ý từ AI.');
+                }
+
+                const d = payload.data;
+                if (fields.dosageForm) fields.dosageForm.value = d.dosageForm || '';
+                if (fields.registrationNumber) fields.registrationNumber.value = d.registrationNumber || '';
+                if (fields.usesAndEffects) fields.usesAndEffects.value = d.usesAndEffects || '';
+                if (fields.dosageAndUsage) fields.dosageAndUsage.value = d.dosageAndUsage || '';
+                if (fields.precautions) fields.precautions.value = d.precautions || '';
+                if (fields.storageAndExpiry) fields.storageAndExpiry.value = d.storageAndExpiry || '';
+
+                if (warningBox) warningBox.classList.remove('d-none');
+            } catch (err) {
+                if (errorBox) {
+                    errorBox.textContent = err.message || 'Có lỗi xảy ra khi gọi AI gợi ý. Vui lòng thử lại.';
+                    errorBox.classList.remove('d-none');
+                }
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        });
+    })();
+</script>
+{/scripts}

@@ -62,6 +62,36 @@ public class Product {
     @Column(name = "expire_date")
     public Date expireDate;
 
+    @Column(name = "origin_country", length = 100)
+    public String originCountry;
+
+    @Column(name = "original_price")
+    public Long originalPrice;
+
+    @Column(name = "discount_percent")
+    public Integer discountPercent;
+
+    @Column(name = "packaging_spec", length = 120)
+    public String packagingSpec;
+
+    @Column(name = "dosage_form", columnDefinition = "TEXT")
+    public String dosageForm;
+
+    @Column(name = "registration_number", columnDefinition = "TEXT")
+    public String registrationNumber;
+
+    @Column(name = "uses_and_effects", columnDefinition = "TEXT")
+    public String usesAndEffects;
+
+    @Column(name = "dosage_and_usage", columnDefinition = "TEXT")
+    public String dosageAndUsage;
+
+    @Column(name = "precautions", columnDefinition = "TEXT")
+    public String precautions;
+
+    @Column(name = "storage_and_expiry", columnDefinition = "TEXT")
+    public String storageAndExpiry;
+
     @ManyToOne
     @JoinColumn(name = "category_id")
     public Category category;
@@ -91,6 +121,111 @@ public class Product {
     public String getFormattedPrice() {
         if (this.price == null) return "0";
         return String.format("%,.0f", this.price);
+    }
+
+    public String getFormattedPriceDots() {
+        if (this.price == null) return "0";
+        return String.format("%,.0f", this.price).replace(',', '.');
+    }
+
+    public String getPriceInputValue() {
+        if (this.price == null) return "";
+        return String.valueOf(Math.round(this.price));
+    }
+
+    public String getDisplayOriginCountry() {
+        if (originCountry != null && !originCountry.trim().isEmpty()) {
+            return originCountry.trim();
+        }
+        return "Việt Nam";
+    }
+
+    public String getOriginCode() {
+        String c = getDisplayOriginCountry().toLowerCase();
+        if (c.contains("nhật")) return "JP";
+        if (c.contains("pháp")) return "FR";
+        if (c.contains("đức")) return "DE";
+        if (c.contains("mỹ") || c.contains("hoa kỳ")) return "US";
+        if (c.contains("hàn")) return "KR";
+        if (c.contains("úc")) return "AU";
+        if (c.contains("thụy sĩ")) return "CH";
+        if (c.contains("việt")) return "VN";
+        return "GL";
+    }
+
+    public String getDisplayPackagingSpec() {
+        if (packagingSpec != null && !packagingSpec.trim().isEmpty()) {
+            return packagingSpec.trim();
+        }
+        return "Hộp";
+    }
+
+    public String getDisplayUnit() {
+        String spec = getDisplayPackagingSpec().toLowerCase();
+        if (spec.startsWith("tuýp")) return "Tuýp";
+        if (spec.startsWith("chai")) return "Chai";
+        if (spec.startsWith("lọ")) return "Lọ";
+        if (spec.startsWith("gói")) return "Gói";
+        if (spec.startsWith("vỉ")) return "Vỉ";
+        if (spec.startsWith("ống")) return "Ống";
+        return "Hộp";
+    }
+
+    public boolean hasDiscount() {
+        return originalPrice != null
+                && price != null
+                && originalPrice > price
+                && discountPercent != null
+                && discountPercent > 0;
+    }
+
+    public int getEffectiveDiscountPercent() {
+        return hasDiscount() ? discountPercent : 0;
+    }
+
+    public Long getEffectiveOriginalPrice() {
+        return hasDiscount() ? originalPrice : null;
+    }
+
+    public String getFormattedOriginalPrice() {
+        if (!hasDiscount()) return "";
+        return String.format("%,.0f", (double) originalPrice).replace(',', '.');
+    }
+
+    public String getDisplayDosageForm() {
+        return (dosageForm != null && !dosageForm.isBlank())
+                ? dosageForm.trim()
+                : "Đang cập nhật theo thông tin nhà sản xuất";
+    }
+
+    public String getDisplayRegistrationNumber() {
+        return (registrationNumber != null && !registrationNumber.isBlank())
+                ? registrationNumber.trim()
+                : "Đang cập nhật / Xem trên bao bì sản phẩm";
+    }
+
+    public String getDisplayUsesAndEffects() {
+        return (usesAndEffects != null && !usesAndEffects.isBlank())
+                ? usesAndEffects.trim()
+                : "Đang cập nhật thông tin từ nhà sản xuất / Xem trên tờ hướng dẫn sử dụng kèm theo.";
+    }
+
+    public String getDisplayDosageAndUsage() {
+        return (dosageAndUsage != null && !dosageAndUsage.isBlank())
+                ? dosageAndUsage.trim()
+                : "Đang cập nhật thông tin từ nhà sản xuất / Xem trên tờ hướng dẫn sử dụng kèm theo hoặc tham khảo ý kiến bác sĩ, dược sĩ.";
+    }
+
+    public String getDisplayPrecautions() {
+        return (precautions != null && !precautions.isBlank())
+                ? precautions.trim()
+                : "Đọc kỹ hướng dẫn sử dụng trước khi dùng. Để xa tầm tay trẻ em. Tham khảo ý kiến bác sĩ hoặc dược sĩ nếu bạn có tiền sử dị ứng với thành phần của sản phẩm.";
+    }
+
+    public String getDisplayStorageAndExpiry() {
+        return (storageAndExpiry != null && !storageAndExpiry.isBlank())
+                ? storageAndExpiry.trim()
+                : "Đang cập nhật thông tin từ nhà sản xuất / Xem chi tiết điều kiện bảo quản và hạn sử dụng in trên bao bì sản phẩm.";
     }
 
     public String getFormattedExpireDate() {

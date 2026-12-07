@@ -130,18 +130,7 @@
 
 <!-- SẢN PHẨM NỔI BẬT & THANH LỌC DANH MỤC -->
 <section class="container mt-5">
-    <div class="section-header-row border-bottom pb-3 mb-3">
-        <div class="section-title-large">
-            <i class="bi bi-stars text-primary"></i>
-            <span>Sản phẩm nổi bật</span>
-        </div>
-        <a href="/category" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1">
-            <span>Xem tất cả</span>
-            <i class="bi bi-arrow-right"></i>
-        </a>
-    </div>
-
-    <div class="category-filter-bar mb-4">
+    <div class="category-filter-bar mb-3">
         <a href="/?category=all" class="category-filter-btn {#if selectedCategory == 'all' || selectedCategory == null}active{/if}">
             <i class="bi bi-grid-fill"></i> Tất cả
         </a>
@@ -152,55 +141,98 @@
         {/for}
     </div>
 
-    <div class="products-grid-5">
-        {#each products}
-            <div class="product-card">
-                <div class="product-img-box">
-                    {#if it.isHot}
-                        <span class="product-badge-corner bg-danger text-white">HOT</span>
-                    {#else if it.isNew}
-                        <span class="product-badge-corner bg-warning text-dark">MỚI</span>
-                    {/if}
-
-                    <a href="/product/{it.id}" class="d-flex align-items-center justify-content-center h-100 w-100">
-                        <img src="/uploads/user/{it.image}" alt="{it.name}" onerror="this.src='https://via.placeholder.com/200?text=No+Image'">
-                    </a>
+    <div class="featured-showcase-box">
+        <div class="featured-showcase-header">
+            <div class="d-flex align-items-center flex-wrap gap-3">
+                <div class="featured-title-pill">
+                    <i class="bi bi-stars text-warning"></i>
+                    <span>Sản phẩm nổi bật</span>
                 </div>
-
-                <div class="product-body-content">
-                    <a href="/product/{it.id}" class="product-title-link" title="{it.name}">
-                        {it.name}
-                    </a>
-
-                    <div class="product-desc-text">
-                        {it.shortDesc}
-                    </div>
-
-                    <div class="product-bottom-row">
-                        <div class="product-price-val">
-                            {it.formattedPrice}₫
-                        </div>
-
-                        <form action="/cart/add" method="post" class="m-0 ajax-cart-form">
-                            <input type="hidden" name="id" value="{it.id}">
-                            <button type="submit" class="btn btn-primary btn-add-cart-pill">
-                                <i class="bi bi-bag-plus"></i> Thêm
-                            </button>
-                        </form>
-                    </div>
-                </div>
+                <span class="text-white-50 small d-none d-sm-inline">
+                    Thuốc chính hãng GPP • Giá tốt mỗi ngày
+                </span>
             </div>
-        {/each}
-    </div>
-
-    {#if products.isEmpty()}
-        <div class="empty-state-box my-4">
-            <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
-            <div class="fw-bold fs-5 text-dark mb-1">Không có sản phẩm nào thuộc danh mục này</div>
-            <p class="text-muted small mb-3">Vui lòng thử chọn danh mục khác hoặc xóa bộ lọc.</p>
-            <a href="/" class="btn btn-outline-primary btn-sm rounded-pill px-4">Xem tất cả sản phẩm</a>
+            <a href="/category" class="btn btn-light btn-sm rounded-pill px-3 py-1.5 fw-semibold text-primary d-inline-flex align-items-center gap-1 shadow-sm">
+                <span>Xem tất cả</span>
+                <i class="bi bi-arrow-right"></i>
+            </a>
         </div>
-    {/if}
+
+        {#if products.isEmpty()}
+            <div class="empty-state-box bg-white my-2">
+                <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
+                <div class="fw-bold fs-5 text-dark mb-1">Không có sản phẩm nào thuộc danh mục này</div>
+                <p class="text-muted small mb-3">Vui lòng thử chọn danh mục khác hoặc xóa bộ lọc.</p>
+                <a href="/" class="btn btn-outline-primary btn-sm rounded-pill px-4">Xem tất cả sản phẩm</a>
+            </div>
+        {#else}
+            <div class="featured-carousel-wrapper">
+                <button type="button" class="featured-nav-btn prev" id="featuredPrevBtn" aria-label="Sản phẩm trước">
+                    <i class="bi bi-chevron-left"></i>
+                </button>
+
+                <div class="featured-products-track" id="featuredProductsTrack">
+                    {#each products}
+                        <div class="featured-product-slide">
+                            <div class="pharmacy-product-card">
+                                <div>
+                                    <div class="pharmacy-card-top">
+                                        <span class="origin-badge" title="Xuất xứ: {it.displayOriginCountry}">
+                                            <span class="origin-flag-dot flag-{it.originCode}"></span>
+                                            <span>{it.displayOriginCountry}</span>
+                                        </span>
+                                        {#if it.hasDiscount()}
+                                            <span class="discount-badge-pill">-{it.effectiveDiscountPercent}%</span>
+                                        {/if}
+                                    </div>
+                                </div>
+
+                                <div class="pharmacy-card-body">
+                                    <a href="/product/{it.id}" class="pharmacy-img-box">
+                                        <img src="/uploads/user/{it.image}" alt="{it.name}" onerror="this.src='https://via.placeholder.com/200?text=No+Image'">
+                                    </a>
+
+                                    <a href="/product/{it.id}" class="pharmacy-title-link" title="{it.name}">
+                                        {it.name}
+                                    </a>
+
+                                    <div class="pharmacy-meta-block">
+                                        <div class="pharmacy-price-row">
+                                            <span class="pharmacy-price-main">{it.formattedPriceDots}đ</span>
+                                            <span class="pharmacy-price-unit">/ {it.displayUnit}</span>
+                                        </div>
+                                        <div class="pharmacy-price-old">
+                                            {#if it.hasDiscount()}
+                                                {it.formattedOriginalPrice}đ
+                                            {/if}
+                                        </div>
+                                        <span class="packaging-pill" title="{it.displayPackagingSpec}">
+                                            {it.displayPackagingSpec}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="pharmacy-card-footer">
+                                    <form action="/cart/add" method="post" class="m-0 ajax-cart-form">
+                                        <input type="hidden" name="id" value="{it.id}">
+                                        <button type="submit"
+                                                class="btn btn-primary w-100 rounded-pill fw-semibold pharmacy-buy-btn"
+                                                {#if it.quantity == null || it.quantity <= 0}disabled{/if}>
+                                            {#if it.quantity == null || it.quantity <= 0}Tạm hết hàng{#else}Chọn mua{/if}
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    {/each}
+                </div>
+
+                <button type="button" class="featured-nav-btn next" id="featuredNextBtn" aria-label="Sản phẩm tiếp theo">
+                    <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+        {/if}
+    </div>
 </section>
 
 <!-- THÔNG BÁO LƯU Ý SỨC KHỎE -->
@@ -224,3 +256,38 @@
     </div>
 </section>
 {/content}
+
+{#scripts}
+<script>
+    (function initFeaturedCarousel() {
+        const track = document.getElementById('featuredProductsTrack');
+        const prevBtn = document.getElementById('featuredPrevBtn');
+        const nextBtn = document.getElementById('featuredNextBtn');
+        if (!track || !prevBtn || !nextBtn) return;
+
+        function updateNavButtons() {
+            const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+            prevBtn.disabled = track.scrollLeft <= 4;
+            nextBtn.disabled = track.scrollLeft >= maxScroll - 4;
+        }
+
+        function getScrollStep() {
+            const firstSlide = track.querySelector('.featured-product-slide');
+            if (!firstSlide) return 480;
+            return (firstSlide.offsetWidth + 16) * 2;
+        }
+
+        prevBtn.addEventListener('click', function() {
+            track.scrollBy({ left: -getScrollStep(), behavior: 'smooth' });
+        });
+
+        nextBtn.addEventListener('click', function() {
+            track.scrollBy({ left: getScrollStep(), behavior: 'smooth' });
+        });
+
+        track.addEventListener('scroll', updateNavButtons, { passive: true });
+        window.addEventListener('resize', updateNavButtons);
+        updateNavButtons();
+    })();
+</script>
+{/scripts}

@@ -523,6 +523,341 @@ body {
     transition: all 0.2s ease;
 }
 
+/* 6B. KHUNG SẢN PHẨM NỔI BẬT PHONG CÁCH NHÀ THUỐC HIỆN ĐẠI (TRANG CHỦ) */
+.featured-showcase-box {
+    background: linear-gradient(135deg, #0b3c91 0%, #104eb8 52%, #1964e2 100%);
+    border-radius: 24px;
+    padding: 1.5rem 1.5rem 1.75rem;
+    box-shadow: 0 18px 42px rgba(11, 60, 145, 0.2);
+    position: relative;
+}
+
+.featured-showcase-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.15rem;
+}
+
+.featured-title-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 800;
+    padding: 0.45rem 1.1rem;
+    border-radius: 50rem;
+    backdrop-filter: blur(6px);
+}
+
+.featured-carousel-wrapper {
+    position: relative;
+}
+
+.featured-products-track {
+    display: flex;
+    align-items: stretch;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding: 4px 2px 8px;
+}
+
+.featured-products-track::-webkit-scrollbar {
+    display: none;
+}
+
+.featured-product-slide {
+    flex: 0 0 calc((100% - 4rem) / 5);
+    min-width: 215px;
+    scroll-snap-align: start;
+    display: flex;
+}
+
+@media (max-width: 1280px) {
+    .featured-product-slide {
+        flex: 0 0 calc((100% - 3rem) / 4);
+    }
+}
+
+@media (max-width: 992px) {
+    .featured-product-slide {
+        flex: 0 0 calc((100% - 2rem) / 3);
+    }
+}
+
+@media (max-width: 768px) {
+    .featured-showcase-box {
+        padding: 1.15rem 1rem 1.35rem;
+        border-radius: 18px;
+    }
+    .featured-product-slide {
+        flex: 0 0 calc((100% - 1rem) / 2);
+        min-width: 175px;
+    }
+}
+
+@media (max-width: 480px) {
+    .featured-product-slide {
+        flex: 0 0 80%;
+    }
+}
+
+.featured-nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #0b3c91;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    z-index: 5;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.featured-nav-btn:hover:not(:disabled) {
+    background: #eff6ff;
+    color: #0d6efd;
+    transform: translateY(-50%) scale(1.06);
+}
+
+.featured-nav-btn:disabled {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.featured-nav-btn.prev {
+    left: -14px;
+}
+
+.featured-nav-btn.next {
+    right: -14px;
+}
+
+@media (max-width: 768px) {
+    .featured-nav-btn.prev { left: 4px; width: 34px; height: 34px; }
+    .featured-nav-btn.next { right: 4px; width: 34px; height: 34px; }
+}
+
+.pharmacy-product-card {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 12px 14px 14px;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.products-grid-5 .pharmacy-product-card {
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.products-grid-5 .pharmacy-product-card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 14px 28px rgba(13, 110, 253, 0.12);
+}
+
+.pharmacy-product-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
+}
+
+.pharmacy-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 8px;
+    min-height: 24px;
+}
+
+.origin-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #f1f5f9;
+    color: #334155;
+    border: 1px solid #e2e8f0;
+    border-radius: 50rem;
+    padding: 2px 8px 2px 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.origin-flag-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.52rem;
+    font-weight: 800;
+    color: #fff;
+    flex-shrink: 0;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.origin-flag-dot.flag-VN { background: radial-gradient(circle, #ffde00 32%, #da251d 35%); }
+.origin-flag-dot.flag-JP { background: radial-gradient(circle, #bc002d 38%, #ffffff 42%); }
+.origin-flag-dot.flag-FR { background: linear-gradient(90deg, #0055a4 33%, #ffffff 33%, #ffffff 66%, #ef4135 66%); }
+.origin-flag-dot.flag-DE { background: linear-gradient(180deg, #111827 33%, #dd0000 33%, #dd0000 66%, #ffce00 66%); }
+.origin-flag-dot.flag-KR { background: radial-gradient(circle, #cd2e3a 35%, #ffffff 39%); }
+.origin-flag-dot.flag-US { background: linear-gradient(135deg, #1d4ed8 45%, #dc2626 45%); }
+.origin-flag-dot.flag-AU { background: #1e3a8a; }
+.origin-flag-dot.flag-CH { background: #dc2626; }
+.origin-flag-dot.flag-GL { background: #0d6efd; }
+
+.discount-badge-pill {
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 8px;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.28);
+}
+
+.pharmacy-card-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.pharmacy-img-box {
+    height: 155px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    margin-bottom: 10px;
+}
+
+.pharmacy-img-box img {
+    max-height: 100%;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    transition: transform 0.28s ease;
+}
+
+.pharmacy-product-card:hover .pharmacy-img-box img {
+    transform: scale(1.05);
+}
+
+.pharmacy-title-link {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.38;
+    height: 4.14em;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    text-decoration: none;
+    margin-bottom: 8px;
+    transition: color 0.15s ease;
+}
+
+.pharmacy-title-link:hover {
+    color: #0d6efd;
+}
+
+.pharmacy-meta-block {
+    margin-top: auto;
+}
+
+.pharmacy-price-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px;
+    line-height: 1.25;
+}
+
+.pharmacy-price-main {
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #0056d2;
+}
+
+.pharmacy-price-unit {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #0056d2;
+}
+
+.pharmacy-price-old {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    text-decoration: line-through;
+    min-height: 1.25em;
+    margin-top: 2px;
+}
+
+.packaging-pill {
+    display: inline-block;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 50rem;
+    margin-top: 6px;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pharmacy-card-footer {
+    margin-top: 12px;
+}
+
+.pharmacy-buy-btn {
+    background: #0d6efd;
+    border: none;
+    padding: 0.55rem 1rem;
+    font-size: 0.9rem;
+    box-shadow: 0 4px 12px rgba(13, 110, 253, 0.24);
+    transition: all 0.2s ease;
+}
+
+.pharmacy-buy-btn:hover:not(:disabled) {
+    background: #0b5ed7;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(13, 110, 253, 0.34);
+}
+
 /* 7. CHÂN TRANG (FOOTER) CHUYÊN NGHIỆP */
 .site-footer-modern {
     background: #ffffff;
