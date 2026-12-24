@@ -45,17 +45,28 @@
                                         {/if}
                                     </div>
                                 </div>
-                                {#if order.status == 'PENDING'}
-                                    <span class="order-status-badge order-status-pending">Chờ xử lý</span>
-                                {#else if order.status == 'PROCESSING'}
-                                    <span class="order-status-badge order-status-processing">Đang xử lý</span>
-                                {#else if order.status == 'COMPLETED'}
-                                    <span class="order-status-badge order-status-completed">Hoàn thành</span>
-                                {#else if order.status == 'CANCELLED'}
-                                    <span class="order-status-badge order-status-cancelled">Đã hủy</span>
-                                {#else}
-                                    <span class="order-status-badge">{order.status}</span>
-                                {/if}
+                                <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+                                    {#if order.status == 'PENDING'}
+                                        <span class="order-status-badge order-status-pending">Chờ xử lý</span>
+                                    {#else if order.status == 'PROCESSING'}
+                                        <span class="order-status-badge order-status-processing">Đang xử lý</span>
+                                    {#else if order.status == 'COMPLETED'}
+                                        <span class="order-status-badge order-status-completed">Hoàn thành</span>
+                                    {#else if order.status == 'CANCELLED'}
+                                        <span class="order-status-badge order-status-cancelled">Đã hủy</span>
+                                    {#else}
+                                        <span class="order-status-badge">{order.status}</span>
+                                    {/if}
+                                    {#if order.paidFlag}
+                                        <span class="order-status-badge bg-success text-white border-0">
+                                            <i class="bi bi-check2-circle me-1"></i>{order.paymentStatusLabel}
+                                        </span>
+                                    {#else if order.bankTransfer && order.status != 'CANCELLED'}
+                                        <span class="order-status-badge bg-light text-secondary border">
+                                            <i class="bi bi-clock me-1"></i>{order.paymentStatusLabel}
+                                        </span>
+                                    {/if}
+                                </div>
                             </div>
 
                             {#if order.status == 'CANCELLED' && order.cancelReason}
@@ -141,7 +152,17 @@
                                     </li>
                                     <li class="mb-3 d-flex gap-2 text-muted">
                                         <i class="bi bi-credit-card mt-1"></i>
-                                        <span>Thanh toán: <strong class="text-dark">{order.paymentMethodLabel}</strong></span>
+                                        <div>
+                                            <div>Thanh toán: <strong class="text-dark">{order.paymentMethodLabel}</strong></div>
+                                            <div class="mt-1">
+                                                <span class="badge {#if order.paidFlag}bg-success text-white{#else}bg-warning-subtle text-warning-emphasis border border-warning-subtle{/if}">
+                                                    {order.paymentStatusLabel}
+                                                </span>
+                                                {#if order.paidAt}
+                                                    <small class="text-muted ms-1">({order.paidAt.format('dd/MM/yyyy HH:mm')})</small>
+                                                {/if}
+                                            </div>
+                                        </div>
                                     </li>
                                     {#if order.note}
                                         <li class="d-flex gap-2 text-muted">

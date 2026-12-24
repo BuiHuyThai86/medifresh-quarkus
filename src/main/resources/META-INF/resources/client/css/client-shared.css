@@ -3,16 +3,17 @@
  */
 
 :root {
-    --brand-primary: #0d6efd;
-    --brand-dark: #0b5ed7;
-    --brand-gradient: linear-gradient(135deg, #0d6efd 0%, #4f46e5 100%);
-    --text-main: #1e293b;
+    --brand-primary: #2563EB;
+    --brand-dark: #1D4ED8;
+    --brand-gradient: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+    --text-main: #0f172a;
     --text-muted: #64748b;
     --border-color: #e2e8f0;
 }
 
 html {
     overflow-x: hidden;
+    scroll-behavior: smooth;
 }
 
 body {
@@ -79,16 +80,220 @@ img {
     z-index: 1080;
 }
 
-/* 2. HEADER CỐ ĐỊNH, BLUR NHẸ, TRẢI RỘNG TOÀN MÀN HÌNH */
+/* 2. HEADER CỐ ĐỊNH, BLUR NHẸ, TỐI GIẢN HIỆN ĐẠI */
 .site-header {
     position: sticky;
     top: 0;
     z-index: 1030;
-    background: rgba(255, 255, 255, 0.94);
+    background: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid rgba(226, 232, 240, 0.85);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+    box-shadow: 0 2px 16px rgba(15, 23, 42, 0.04);
+}
+
+.mf-header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+@media (min-width: 992px) {
+    .mf-header-bar {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 1.5rem;
+    }
+
+    .mf-brand {
+        justify-self: start;
+    }
+
+    .mf-header-nav {
+        justify-self: center;
+        gap: 1.25rem;
+    }
+
+    .mf-header-actions {
+        justify-self: end;
+    }
+}
+
+@media (min-width: 1200px) {
+    .mf-header-nav {
+        gap: 1.75rem;
+    }
+}
+
+.mf-brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--brand-gradient);
+    color: #ffffff;
+    box-shadow: 0 6px 14px rgba(37, 99, 235, 0.25);
+    flex-shrink: 0;
+}
+
+.mf-brand-name {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+}
+
+.mf-brand-sub {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #64748b;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 2px;
+}
+
+.mf-header-nav .mf-nav-link {
+    color: #334155;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+    padding: 0.45rem 0.9rem;
+    border-radius: 10px;
+    transition: color 0.15s ease, background-color 0.15s ease;
+    white-space: nowrap;
+}
+
+.mf-header-nav .mf-nav-link:hover,
+.mf-header-nav .mf-nav-link.active {
+    color: #2563EB;
+    background-color: #EFF6FF;
+}
+
+.mf-mobile-nav {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.mf-mobile-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.mf-mobile-nav .mf-nav-link {
+    color: #334155;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.mf-mobile-nav .mf-nav-link.active,
+.mf-mobile-nav .mf-nav-link:hover {
+    color: #2563EB;
+}
+
+.mf-hotline-btn {
+    background: #ffffff;
+    border: 1.5px solid #bfdbfe;
+    color: #1d4ed8;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 0.48rem 0.95rem;
+    transition: all 0.18s ease;
+}
+
+.mf-hotline-btn:hover {
+    background: #EFF6FF;
+    border-color: #2563EB;
+    color: #1D4ED8;
+}
+
+.mf-search-toggle-btn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    background: #ffffff;
+    border: 1.5px solid #e2e8f0;
+    color: #334155;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    transition: all 0.18s ease;
+}
+
+.mf-search-toggle-btn:hover,
+.mf-search-toggle-btn[aria-expanded="true"] {
+    background: #EFF6FF;
+    border-color: #2563EB;
+    color: #2563EB;
+}
+
+.mf-header-search-row {
+    display: none;
+    padding-top: 0.75rem;
+    margin-top: 0.75rem;
+    border-top: 1px solid #f1f5f9;
+}
+
+.mf-header-search-row.open {
+    display: block;
+}
+
+.mf-header-search-row .search-header-wrapper {
+    max-width: 640px;
+}
+
+.mf-header-search-row .btn-search-submit {
+    background: #2563EB;
+    border-color: #2563EB;
+}
+
+.mf-header-search-row .btn-search-submit:hover {
+    background: #1D4ED8;
+    border-color: #1D4ED8;
+}
+
+.mf-cart-btn {
+    background: #2563EB;
+    border: 1.5px solid #2563EB;
+    color: #ffffff;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 0.48rem 1.05rem;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.24);
+    transition: all 0.18s ease;
+}
+
+.mf-cart-btn:hover,
+.mf-cart-btn:focus {
+    background: #1D4ED8;
+    border-color: #1D4ED8;
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(29, 78, 216, 0.32);
+}
+
+.mf-auth-btn {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    color: #0f172a;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 0.48rem 0.9rem;
+    transition: all 0.18s ease;
+}
+
+.mf-auth-btn:hover {
+    background: #EFF6FF;
+    border-color: #bfdbfe;
+    color: #1D4ED8;
 }
 
 .brand-badge {
@@ -101,7 +306,7 @@ img {
     font-weight: 700;
     border-radius: 0.75rem;
     padding: 0.45rem 0.65rem;
-    box-shadow: 0 4px 10px rgba(13, 110, 253, 0.25);
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
 }
 
 /* THANH TÌM KIẾM TRUNG TÂM HEADER */

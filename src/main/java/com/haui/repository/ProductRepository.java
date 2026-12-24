@@ -24,6 +24,51 @@ public class ProductRepository implements PanacheRepositoryBase<Product, Integer
         return list(CUSTOMER_VISIBLE_CONDITION);
     }
 
+    public List<Product> findAllInStockAvailableForCustomer() {
+        return list("(" + CUSTOMER_VISIBLE_CONDITION + ") AND quantity > 0");
+    }
+
+    public List<Product> searchAvailableInStockByKeywords(List<String> keywords) {
+        if (keywords == null || keywords.isEmpty()) {
+            return List.of();
+        }
+        StringBuilder jpql = new StringBuilder(
+                "SELECT DISTINCT p FROM Product p LEFT JOIN p.category c WHERE ("
+                        + CUSTOMER_VISIBLE_CONDITION
+                        + ") AND p.quantity > 0 AND ("
+        );
+        Map<String, Object> params = new HashMap<>();
+        int index = 0;
+        for (String kw : keywords) {
+            if (kw == null || kw.isBlank()) {
+                continue;
+            }
+            if (index > 0) {
+                jpql.append(" OR ");
+            }
+            String paramName = "kw" + index;
+            jpql.append("LOWER(p.name) LIKE :").append(paramName)
+                    .append(" OR LOWER(p.shortDesc) LIKE :").append(paramName)
+                    .append(" OR LOWER(p.detailDesc) LIKE :").append(paramName)
+                    .append(" OR LOWER(p.usesAndEffects) LIKE :").append(paramName)
+                    .append(" OR LOWER(p.dosageAndUsage) LIKE :").append(paramName)
+                    .append(" OR LOWER(p.precautions) LIKE :").append(paramName)
+                    .append(" OR LOWER(c.name) LIKE :").append(paramName);
+            params.put(paramName, "%" + kw.trim().toLowerCase() + "%");
+            index++;
+        }
+        if (index == 0) {
+            return List.of();
+        }
+        jpql.append(") ORDER BY p.isHot DESC, p.sold DESC, p.id ASC");
+
+        var query = getEntityManager().createQuery(jpql.toString(), Product.class);
+        for (Map.Entry<String, Object> entry : params.entrySet()) {
+            query.setParameter(entry.getKey(), entry.getValue());
+        }
+        return query.getResultList();
+    }
+
     public List<Product> searchAvailableByKeyword(String keyword) {
         String pattern = "%" + keyword.toLowerCase() + "%";
         return list("(" + CUSTOMER_VISIBLE_CONDITION + ") AND (LOWER(name) LIKE ?1 OR LOWER(shortDesc) LIKE ?1)", pattern);

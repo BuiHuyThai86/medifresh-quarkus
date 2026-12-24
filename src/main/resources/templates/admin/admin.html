@@ -52,6 +52,43 @@
         .section-head-title { font-size: 1rem; font-weight: 600; color: #212529; }
         .section-head-desc { font-size: .8rem; color: #6c757d; }
         .table thead th { font-size: .75rem; font-weight: 600; color: #6c757d; text-transform: uppercase; letter-spacing: .03em; border-top: none; background-color: #fff; white-space: nowrap; }
+
+        .rev-split-card {
+            background: #fff;
+            border-radius: 1rem;
+            padding: 1.25rem 1.5rem;
+            border: 1px solid rgba(37, 99, 235, 0.16);
+            box-shadow: 0 .5rem 1.25rem rgba(37, 99, 235, 0.06);
+            height: 100%;
+            transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+        }
+        .rev-split-card:hover {
+            transform: translateY(-3px);
+            border-color: #2563EB;
+            box-shadow: 0 .85rem 1.75rem rgba(37, 99, 235, 0.14);
+        }
+        .rev-accent-blue { color: #2563EB !important; }
+        .rev-bg-blue { background-color: #2563EB !important; }
+        .rev-bg-blue-soft { background-color: rgba(37, 99, 235, 0.1) !important; color: #2563EB !important; }
+        .rev-period-btn {
+            font-size: .78rem;
+            font-weight: 600;
+            border-radius: 999px;
+            padding: .28rem .85rem;
+            text-decoration: none;
+            transition: all .15s ease;
+        }
+        .rev-period-btn.active {
+            background-color: #2563EB;
+            color: #fff;
+        }
+        .rev-period-btn:not(.active) {
+            background-color: #eff6ff;
+            color: #2563EB;
+        }
+        .rev-period-btn:not(.active):hover {
+            background-color: #dbeafe;
+        }
     </style>
 {/styles}
 
@@ -129,6 +166,75 @@
                         </div>
                         <div class="kpi-note mt-2">Tài khoản thành viên</div>
                     </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DOANH THU THEO HÌNH THỨC THANH TOÁN (TIỀN MẶT VS CHUYỂN KHOẢN) -->
+        <section class="container-fluid px-3 px-lg-4 mb-4">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+                <div>
+                    <div class="section-head-title">
+                        <i class="bi bi-pie-chart-fill rev-accent-blue me-1"></i>Doanh thu theo hình thức thanh toán
+                    </div>
+                    <div class="section-head-desc">
+                        Tổng kỳ đang chọn: <strong class="rev-accent-blue">{formattedPeriodTotalRevenue}₫</strong> ({periodTotalOrderCount} đơn hoàn thành)
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-1 flex-wrap">
+                    <a href="/admin?revPeriod=all" class="rev-period-btn {#if revPeriod == 'all'}active{/if}">Tất cả</a>
+                    <a href="/admin?revPeriod=today" class="rev-period-btn {#if revPeriod == 'today'}active{/if}">Hôm nay</a>
+                    <a href="/admin?revPeriod=month" class="rev-period-btn {#if revPeriod == 'month'}active{/if}">Tháng này</a>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <!-- Thẻ Tiền mặt / COD -->
+                <div class="col-12 col-md-6">
+                    <a href="/admin/revenue?paymentMethod=cash{#if revPeriod == 'today'}&range=today{#else if revPeriod == 'all'}&range=all{/if}" class="text-decoration-none d-block h-100">
+                        <div class="rev-split-card">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <div class="kpi-label mb-1">Tiền mặt / COD</div>
+                                    <div class="kpi-value rev-accent-blue">{formattedCashRevenue}₫</div>
+                                </div>
+                                <div class="kpi-icon rev-bg-blue-soft">
+                                    <i class="bi bi-cash-coin"></i>
+                                </div>
+                            </div>
+                            <div class="progress mb-2" style="height: 8px; border-radius: 99px; background-color: #eff6ff;">
+                                <div class="progress-bar rev-bg-blue" role="progressbar" style="width: {cashPercent}%;" aria-valuenow="{cashPercent}" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="kpi-note">{cashOrderCount} đơn • Chiếm <strong class="rev-accent-blue">{cashPercent}%</strong> tổng doanh thu</span>
+                                <span class="small rev-accent-blue fw-semibold" style="font-size: .75rem;">Chi tiết &rarr;</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Thẻ Chuyển khoản -->
+                <div class="col-12 col-md-6">
+                    <a href="/admin/revenue?paymentMethod=transfer{#if revPeriod == 'today'}&range=today{#else if revPeriod == 'all'}&range=all{/if}" class="text-decoration-none d-block h-100">
+                        <div class="rev-split-card">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <div class="kpi-label mb-1">Chuyển khoản (QR / Bank)</div>
+                                    <div class="kpi-value rev-accent-blue">{formattedTransferRevenue}₫</div>
+                                </div>
+                                <div class="kpi-icon rev-bg-blue text-white">
+                                    <i class="bi bi-qr-code-scan"></i>
+                                </div>
+                            </div>
+                            <div class="progress mb-2" style="height: 8px; border-radius: 99px; background-color: #eff6ff;">
+                                <div class="progress-bar" role="progressbar" style="width: {transferPercent}%; background-color: #1d4ed8;" aria-valuenow="{transferPercent}" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="kpi-note">{transferOrderCount} đơn • Chiếm <strong class="rev-accent-blue">{transferPercent}%</strong> tổng doanh thu</span>
+                                <span class="small rev-accent-blue fw-semibold" style="font-size: .75rem;">Chi tiết &rarr;</span>
+                            </div>
+                        </div>
+                    </a>
                 </div>
             </div>
         </section>

@@ -9,6 +9,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchInput = document.getElementById('searchInput');
     const dropdown = document.getElementById('searchSuggestDropdown');
     const searchWrapper = document.getElementById('searchWrapper');
+    const searchToggleBtn = document.getElementById('headerSearchToggle');
+    const headerSearchBar = document.getElementById('headerSearchBar');
+
+    if (searchToggleBtn && headerSearchBar) {
+        searchToggleBtn.addEventListener('click', () => {
+            const isOpen = headerSearchBar.classList.toggle('open');
+            searchToggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            if (isOpen && searchInput) {
+                searchInput.focus();
+            } else {
+                closeSuggestDropdown();
+            }
+        });
+    }
 
     // Xác định category ban đầu nếu có nút active
     const activeBtn = document.querySelector('.category-filter-btn.active, .category-pill.active');

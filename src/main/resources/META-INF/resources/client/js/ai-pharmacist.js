@@ -185,6 +185,15 @@
             }
         });
 
+        document.querySelectorAll('[data-open-ai-chat]').forEach(trigger => {
+            trigger.addEventListener('click', function (e) {
+                e.preventDefault();
+                chatWindow.classList.add('open');
+                inputEl.focus();
+                scrollToBottom();
+            });
+        });
+
         if (closeBtn) {
             closeBtn.addEventListener('click', function () {
                 chatWindow.classList.remove('open');

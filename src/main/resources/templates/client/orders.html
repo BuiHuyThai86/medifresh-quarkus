@@ -59,7 +59,7 @@
                                 <i class="bi bi-clock me-1"></i>{order.formattedCreatedDate}
                             </span>
                         </div>
-                        <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center flex-wrap gap-2" id="order-status-wrap-{order.id}">
                             {#if order.status == 'PENDING'}
                                 <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-2 fw-semibold">
                                     <i class="bi bi-hourglass-split me-1"></i> Đang chờ duyệt
@@ -75,6 +75,16 @@
                             {#else}
                                 <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-3 py-2 fw-semibold">
                                     <i class="bi bi-x-circle me-1"></i> Đã hủy
+                                </span>
+                            {/if}
+
+                            {#if order.paidFlag}
+                                <span id="order-payment-badge-{order.id}" class="badge bg-success text-white rounded-pill px-3 py-2 fw-semibold">
+                                    <i class="bi bi-credit-card-2-front me-1"></i> Đã thanh toán
+                                </span>
+                            {#else if order.bankTransfer && order.status != 'CANCELLED'}
+                                <span id="order-payment-badge-{order.id}" class="badge bg-light text-secondary border rounded-pill px-3 py-2 fw-semibold">
+                                    <i class="bi bi-clock me-1"></i> Chưa thanh toán
                                 </span>
                             {/if}
                         </div>
@@ -123,13 +133,21 @@
                         <div class="small text-muted">
                             Tổng số lượng: <strong class="text-dark">{order.totalProduct ?: 0}</strong> sản phẩm (đã gồm phí giao hàng)
                         </div>
-                        <div class="d-flex align-items-center gap-3">
+                        <div class="d-flex align-items-center flex-wrap gap-2">
                             <div>
                                 <span class="text-muted small me-1">Tổng thanh toán:</span>
                                 <span class="text-danger fw-bolder fs-5">{order.formattedTotal}₫</span>
                             </div>
                             {#if order.status == 'PENDING'}
-                                <form action="/orders/{order.id}/cancel" method="post" class="m-0">
+                                {#if canSimulatePaid && order.bankTransfer && !order.paidFlag}
+                                    <button type="button"
+                                            class="btn btn-sm text-white rounded-pill px-3 fw-semibold btn-simulate-paid"
+                                            data-order-id="{order.id}"
+                                            style="background-color: #2563EB; border-color: #2563EB;">
+                                        <i class="bi bi-check2-circle me-1"></i>[Test] Xác nhận đã chuyển khoản
+                                    </button>
+                                {/if}
+                                <form action="/orders/{order.id}/cancel" method="post" class="m-0" id="cancel-form-{order.id}">
                                     <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold"
                                             onclick="return confirm('Bạn chắc chắn muốn hủy đơn hàng #{order.id}?')">
                                         <i class="bi bi-x-circle me-1"></i> Hủy đơn
@@ -144,3 +162,55 @@
     {/if}
 </section>
 {/content}
+
+{#scripts}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.btn-simulate-paid').forEach(function (btn) {
+            btn.addEventListener('click', async function () {
+                const orderId = btn.getAttribute('data-order-id');
+                if (!orderId) return;
+
+                const originalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang xác nhận...';
+
+                try {
+                    const res = await fetch('/orders/' + orderId + '/simulate-paid', {
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    const data = await res.json();
+
+                    if (res.ok && data.success) {
+                        const paymentBadge = document.getElementById('order-payment-badge-' + orderId);
+                        const label = data.paymentStatusLabel || 'Đã thanh toán';
+                        if (paymentBadge) {
+                            paymentBadge.className = 'badge bg-success text-white rounded-pill px-3 py-2 fw-semibold';
+                            paymentBadge.innerHTML = '<i class="bi bi-credit-card-2-front me-1"></i> ' + label;
+                        } else {
+                            const statusWrap = document.getElementById('order-status-wrap-' + orderId);
+                            if (statusWrap) {
+                                const badge = document.createElement('span');
+                                badge.id = 'order-payment-badge-' + orderId;
+                                badge.className = 'badge bg-success text-white rounded-pill px-3 py-2 fw-semibold';
+                                badge.innerHTML = '<i class="bi bi-credit-card-2-front me-1"></i> ' + label;
+                                statusWrap.appendChild(badge);
+                            }
+                        }
+                        btn.remove();
+                    } else {
+                        alert(data.message || 'Không thể xác nhận thanh toán.');
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                    }
+                } catch (err) {
+                    alert('Có lỗi kết nối, vui lòng thử lại.');
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }
+            });
+        });
+    });
+</script>
+{/scripts}

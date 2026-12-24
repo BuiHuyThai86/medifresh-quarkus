@@ -58,13 +58,31 @@ public class AdminResource {
         public int orderCount;
         public double dailyTotal;
         public String formattedDailyTotal;
+        public double cashTotal;
+        public String formattedCashTotal;
+        public double transferTotal;
+        public String formattedTransferTotal;
 
-        public DailyStat(String date, String rawDate, int orderCount, double dailyTotal, String formattedDailyTotal) {
+        public DailyStat(
+                String date,
+                String rawDate,
+                int orderCount,
+                double dailyTotal,
+                String formattedDailyTotal,
+                double cashTotal,
+                String formattedCashTotal,
+                double transferTotal,
+                String formattedTransferTotal
+        ) {
             this.date = date;
             this.rawDate = rawDate;
             this.orderCount = orderCount;
             this.dailyTotal = dailyTotal;
             this.formattedDailyTotal = formattedDailyTotal;
+            this.cashTotal = cashTotal;
+            this.formattedCashTotal = formattedCashTotal;
+            this.transferTotal = transferTotal;
+            this.formattedTransferTotal = formattedTransferTotal;
         }
 
         public String getDate() { return date; }
@@ -72,11 +90,17 @@ public class AdminResource {
         public int getOrderCount() { return orderCount; }
         public double getDailyTotal() { return dailyTotal; }
         public String getFormattedDailyTotal() { return formattedDailyTotal; }
+        public double getCashTotal() { return cashTotal; }
+        public String getFormattedCashTotal() { return formattedCashTotal; }
+        public double getTransferTotal() { return transferTotal; }
+        public String getFormattedTransferTotal() { return formattedTransferTotal; }
     }
 
     @GET
     @Produces(MediaType.TEXT_HTML)
-    public TemplateInstance dashboard() {
+    public TemplateInstance dashboard(
+            @RestQuery @DefaultValue("all") String revPeriod
+    ) {
         User currentUser = userService.getCurrentUser(securityIdentity);
 
         long newUsers = userService.getAllUsers().size();
@@ -92,11 +116,22 @@ public class AdminResource {
         DecimalFormat df = new DecimalFormat("#,###");
         String formattedRevenue = df.format(revenue);
 
+        OrderService.RevenueBreakdown revBreakdown = orderService.getRevenueBreakdown(revPeriod);
+
         List<Product> alertProducts = productService.findAlertProducts(next30Days);
         List<Order> recentOrders = orderService.getRecentOrders(3);
 
         return adminDashboard
                 .data("formattedRevenue", formattedRevenue)
+                .data("revPeriod", revBreakdown.period)
+                .data("formattedCashRevenue", df.format(revBreakdown.cashRevenue))
+                .data("cashOrderCount", revBreakdown.cashOrderCount)
+                .data("cashPercent", revBreakdown.cashPercent)
+                .data("formattedTransferRevenue", df.format(revBreakdown.transferRevenue))
+                .data("transferOrderCount", revBreakdown.transferOrderCount)
+                .data("transferPercent", revBreakdown.transferPercent)
+                .data("formattedPeriodTotalRevenue", df.format(revBreakdown.totalRevenue))
+                .data("periodTotalOrderCount", revBreakdown.totalOrderCount)
                 .data("newUsers", newUsers)
                 .data("totalOrders", totalOrders)
                 .data("expiringSoon", expiringSoon)
@@ -114,7 +149,8 @@ public class AdminResource {
     public TemplateInstance revenue(
             @RestQuery @DefaultValue("30days") String range,
             @RestQuery String startDate,
-            @RestQuery String endDate
+            @RestQuery String endDate,
+            @RestQuery @DefaultValue("all") String paymentMethod
     ) {
         User currentUser = userService.getCurrentUser(securityIdentity);
 
@@ -209,9 +245,13 @@ public class AdminResource {
 
         final LocalDateTime finalStart = filterStart;
         final LocalDateTime finalEnd = filterEnd;
+        String activePaymentMethod = (paymentMethod != null) ? paymentMethod.toLowerCase().trim() : "all";
+        if (!"cash".equals(activePaymentMethod) && !"transfer".equals(activePaymentMethod)) {
+            activePaymentMethod = "all";
+        }
 
-        // Lọc danh sách các đơn hàng hoàn thành trong khoảng thời gian lọc
-        List<Order> revenueOrders = allCompletedOrders.stream()
+        // Lọc danh sách các đơn hàng hoàn thành trong khoảng thời gian lọc (chưa lọc theo phương thức thanh toán)
+        List<Order> periodOrders = allCompletedOrders.stream()
                 .filter(o -> {
                     LocalDateTime dt = (o.updatedDate != null) ? o.updatedDate : o.createdDate;
                     if (dt == null) dt = LocalDateTime.now();
@@ -229,14 +269,45 @@ public class AdminResource {
                 })
                 .collect(Collectors.toList());
 
+        // Tách doanh thu Tiền mặt (COD) và Chuyển khoản (QR / BANK_TRANSFER) cho toàn kỳ lọc
+        double periodCashRevenue = 0.0;
+        int periodCashOrderCount = 0;
+        double periodTransferRevenue = 0.0;
+        int periodTransferOrderCount = 0;
+
+        for (Order o : periodOrders) {
+            double price = (o.totalPrice != null) ? o.totalPrice : 0.0;
+            if (o.isBankTransfer()) {
+                periodTransferRevenue += price;
+                periodTransferOrderCount++;
+            } else {
+                periodCashRevenue += price;
+                periodCashOrderCount++;
+            }
+        }
+
+        double periodTotalRevenue = periodCashRevenue + periodTransferRevenue;
+        int cashPercent = (periodTotalRevenue > 0) ? (int) Math.round((periodCashRevenue / periodTotalRevenue) * 100.0) : 0;
+        int transferPercent = (periodTotalRevenue > 0) ? (100 - cashPercent) : 0;
+
+        // Lọc tiếp danh sách đơn hàng hiển thị nếu người dùng chọn tab Tiền mặt / Chuyển khoản
+        final String selectedPayment = activePaymentMethod;
+        List<Order> revenueOrders = periodOrders.stream()
+                .filter(o -> {
+                    if ("cash".equals(selectedPayment)) return !o.isBankTransfer();
+                    if ("transfer".equals(selectedPayment)) return o.isBankTransfer();
+                    return true;
+                })
+                .collect(Collectors.toList());
+
         DecimalFormat df = new DecimalFormat("#,###");
 
         double filteredRevenue = revenueOrders.stream().mapToDouble(o -> o.totalPrice != null ? o.totalPrice : 0.0).sum();
         int filteredOrderCount = revenueOrders.size();
         double filteredAvg = (filteredOrderCount > 0) ? (filteredRevenue / filteredOrderCount) : 0.0;
 
-        // Thống kê theo ngày
-        Map<LocalDate, double[]> dailyMap = new TreeMap<>(); // key: LocalDate, value: [orderCount, totalAmount]
+        // Thống kê theo ngày: [orderCount, totalAmount, cashAmount, transferAmount]
+        Map<LocalDate, double[]> dailyMap = new TreeMap<>();
 
         // Nếu là khoảng có ngày bắt đầu và kết thúc xác định (today, 7days, 30days, custom <= 62 ngày)
         // điền trước các ngày để biểu đồ liên tục
@@ -246,19 +317,25 @@ public class AdminResource {
             long daysBetween = java.time.temporal.ChronoUnit.DAYS.between(cur, endLd);
             if (daysBetween >= 0 && daysBetween <= 62) {
                 while (!cur.isAfter(endLd)) {
-                    dailyMap.put(cur, new double[]{0, 0.0});
+                    dailyMap.put(cur, new double[]{0, 0.0, 0.0, 0.0});
                     cur = cur.plusDays(1);
                 }
             }
         }
 
-        for (Order o : revenueOrders) {
+        for (Order o : periodOrders) {
             LocalDateTime dt = (o.updatedDate != null) ? o.updatedDate : o.createdDate;
             if (dt == null) dt = LocalDateTime.now();
             LocalDate d = dt.toLocalDate();
-            double[] stat = dailyMap.computeIfAbsent(d, k -> new double[]{0, 0.0});
+            double[] stat = dailyMap.computeIfAbsent(d, k -> new double[]{0, 0.0, 0.0, 0.0});
+            double price = (o.totalPrice != null ? o.totalPrice : 0.0);
             stat[0] += 1;
-            stat[1] += (o.totalPrice != null ? o.totalPrice : 0.0);
+            stat[1] += price;
+            if (o.isBankTransfer()) {
+                stat[3] += price;
+            } else {
+                stat[2] += price;
+            }
         }
 
         // Tạo dữ liệu cho Chart.js (theo thứ tự thời gian tăng dần từ cũ đến mới)
@@ -267,20 +344,30 @@ public class AdminResource {
 
         List<String> chartLabels = new ArrayList<>();
         List<Double> chartData = new ArrayList<>();
+        List<Double> chartCashData = new ArrayList<>();
+        List<Double> chartTransferData = new ArrayList<>();
         List<DailyStat> chartStats = new ArrayList<>();
 
         for (Map.Entry<LocalDate, double[]> entry : dailyMap.entrySet()) {
             LocalDate d = entry.getKey();
             double count = entry.getValue()[0];
             double total = entry.getValue()[1];
+            double cash = entry.getValue()[2];
+            double transfer = entry.getValue()[3];
             chartLabels.add(d.format(chartDateFmt));
             chartData.add(total);
+            chartCashData.add(cash);
+            chartTransferData.add(transfer);
             chartStats.add(new DailyStat(
                     d.format(fullDateFmt),
                     d.toString(),
                     (int) count,
                     total,
-                    df.format(total)
+                    df.format(total),
+                    cash,
+                    df.format(cash),
+                    transfer,
+                    df.format(transfer)
             ));
         }
 
@@ -291,16 +378,24 @@ public class AdminResource {
         // Chuẩn bị JSON string cho Chart.js để nhúng trực tiếp an toàn
         StringBuilder sbLabels = new StringBuilder("[");
         StringBuilder sbData = new StringBuilder("[");
+        StringBuilder sbCashData = new StringBuilder("[");
+        StringBuilder sbTransferData = new StringBuilder("[");
         for (int i = 0; i < chartLabels.size(); i++) {
             if (i > 0) {
                 sbLabels.append(",");
                 sbData.append(",");
+                sbCashData.append(",");
+                sbTransferData.append(",");
             }
             sbLabels.append('"').append(chartLabels.get(i)).append('"');
             sbData.append(String.format(java.util.Locale.US, "%.0f", chartData.get(i)));
+            sbCashData.append(String.format(java.util.Locale.US, "%.0f", chartCashData.get(i)));
+            sbTransferData.append(String.format(java.util.Locale.US, "%.0f", chartTransferData.get(i)));
         }
         sbLabels.append("]");
         sbData.append("]");
+        sbCashData.append("]");
+        sbTransferData.append("]");
 
         return revenueTemplate
                 .data("todayRevenue", todayRevenue)
@@ -319,6 +414,16 @@ public class AdminResource {
                 .data("formattedTotalRevenue", df.format(totalRevenue))
                 .data("totalOrderCount", totalOrderCount)
 
+                .data("periodCashRevenue", periodCashRevenue)
+                .data("formattedCashRevenue", df.format(periodCashRevenue))
+                .data("cashOrderCount", periodCashOrderCount)
+                .data("cashPercent", cashPercent)
+
+                .data("periodTransferRevenue", periodTransferRevenue)
+                .data("formattedTransferRevenue", df.format(periodTransferRevenue))
+                .data("transferOrderCount", periodTransferOrderCount)
+                .data("transferPercent", transferPercent)
+
                 .data("filteredRevenue", filteredRevenue)
                 .data("formattedFilteredRevenue", df.format(filteredRevenue))
                 .data("filteredOrderCount", filteredOrderCount)
@@ -328,8 +433,11 @@ public class AdminResource {
                 .data("revenueOrders", revenueOrders)
                 .data("chartLabelsJson", sbLabels.toString())
                 .data("chartDataJson", sbData.toString())
+                .data("chartCashDataJson", sbCashData.toString())
+                .data("chartTransferDataJson", sbTransferData.toString())
 
                 .data("range", activeRange)
+                .data("paymentMethod", activePaymentMethod)
                 .data("startDate", startDate != null ? startDate : "")
                 .data("endDate", endDate != null ? endDate : "")
                 .data("currentUser", currentUser);

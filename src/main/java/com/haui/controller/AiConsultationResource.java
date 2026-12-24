@@ -1,5 +1,6 @@
 package com.haui.controller;
 
+import com.haui.ai.LocalPharmacyRagService;
 import com.haui.ai.PharmacistAiService;
 import com.haui.model.Product;
 import com.haui.service.ProductService;
@@ -30,6 +31,9 @@ public class AiConsultationResource {
 
     @Inject
     PharmacistAiService pharmacistAiService;
+
+    @Inject
+    LocalPharmacyRagService localPharmacyRagService;
 
     @Inject
     ProductService productService;
@@ -63,12 +67,18 @@ public class AiConsultationResource {
         public String reply;
         public String sessionId;
         public List<RecommendedProductDto> products;
+        public String mode;
 
         public ConsultResponse(boolean success, String reply, String sessionId, List<RecommendedProductDto> products) {
+            this(success, reply, sessionId, products, null);
+        }
+
+        public ConsultResponse(boolean success, String reply, String sessionId, List<RecommendedProductDto> products, String mode) {
             this.success = success;
             this.reply = reply;
             this.sessionId = sessionId;
             this.products = products != null ? products : List.of();
+            this.mode = mode;
         }
     }
 
@@ -86,26 +96,43 @@ public class AiConsultationResource {
         String sessionId = (request.sessionId != null && !request.sessionId.isBlank())
                 ? request.sessionId.trim()
                 : UUID.randomUUID().toString();
+        String userMessage = request.message.trim();
 
-        if (geminiApiKey.isEmpty() || geminiApiKey.get().isBlank()) {
+        boolean hasGeminiKey = geminiApiKey != null && geminiApiKey.isPresent() && !geminiApiKey.get().isBlank();
+        if (hasGeminiKey) {
+            try {
+                String reply = pharmacistAiService.consult(sessionId, userMessage);
+                if (reply != null && !reply.isBlank()) {
+                    List<RecommendedProductDto> recommendedProducts = extractRecommendedProducts(reply);
+                    return Response.ok(new ConsultResponse(true, reply, sessionId, recommendedProducts, "GEMINI")).build();
+                }
+                LOG.warnf("Gemini AI returned empty reply for session %s; switching to local RAG mode", sessionId);
+            } catch (Exception e) {
+                LOG.warnf(e, "Gemini AI consultation failed for session %s; switching to local RAG mode", sessionId);
+            }
+        } else {
+            LOG.infof("Gemini API key is not configured; using local RAG mode for session %s", sessionId);
+        }
+
+        return consultWithLocalRag(sessionId, userMessage);
+    }
+
+    private Response consultWithLocalRag(String sessionId, String userMessage) {
+        try {
+            LocalPharmacyRagService.RagConsultationResult result = localPharmacyRagService.consult(userMessage);
+            List<RecommendedProductDto> recommendedProducts = result.products().stream()
+                    .map(RecommendedProductDto::new)
+                    .toList();
+            return Response.ok(new ConsultResponse(true, result.reply(), sessionId, recommendedProducts, "LOCAL_RAG")).build();
+        } catch (Exception e) {
+            LOG.errorf(e, "Local RAG consultation failed for session %s", sessionId);
             return Response.status(Response.Status.SERVICE_UNAVAILABLE)
                     .entity(new ConsultResponse(
                             false,
-                            "Trợ lý Dược sĩ AI hiện chưa được cấu hình API key Gemini. Vui lòng liên hệ quản trị viên hoặc gọi tổng đài 1800 6868 để được tư vấn trực tiếp.",
+                            "Không thể tra cứu kho thuốc lúc này. Vui lòng thử lại sau hoặc gọi tổng đài 1800 6868 để được dược sĩ tư vấn trực tiếp.",
                             sessionId,
-                            List.of()))
-                    .build();
-        }
-
-        try {
-            String reply = pharmacistAiService.consult(sessionId, request.message.trim());
-            List<RecommendedProductDto> recommendedProducts = extractRecommendedProducts(reply);
-            return Response.ok(new ConsultResponse(true, reply, sessionId, recommendedProducts)).build();
-        } catch (Exception e) {
-            LOG.errorf(e, "AI Pharmacist consultation failed for session %s", sessionId);
-            String friendlyMsg = resolveFriendlyErrorMessage(e);
-            return Response.status(Response.Status.SERVICE_UNAVAILABLE)
-                    .entity(new ConsultResponse(false, friendlyMsg, sessionId, List.of()))
+                            List.of(),
+                            "LOCAL_RAG"))
                     .build();
         }
     }
@@ -130,27 +157,5 @@ public class AiConsultationResource {
             }
         }
         return list;
-    }
-
-    private String resolveFriendlyErrorMessage(Throwable e) {
-        String msg = e.getMessage() != null ? e.getMessage() : "";
-        Throwable cause = e.getCause();
-        while (cause != null) {
-            if (cause.getMessage() != null) {
-                msg += " " + cause.getMessage();
-            }
-            cause = cause.getCause();
-        }
-        String lower = msg.toLowerCase();
-        if (lower.contains("api_key") || lower.contains("api key") || lower.contains("401") || lower.contains("403")) {
-            return "Khóa API Google Gemini không hợp lệ hoặc chưa được cấp quyền. Vui lòng kiểm tra lại cấu hình GEMINI_API_KEY.";
-        }
-        if (lower.contains("429") || lower.contains("quota") || lower.contains("rate")) {
-            return "Trợ lý Dược sĩ AI đang quá tải lượt tư vấn. Bạn vui lòng thử lại sau ít phút hoặc gọi tổng đài 1800 6868.";
-        }
-        if (lower.contains("404") || lower.contains("not_found") || lower.contains("no longer available")) {
-            return "Model AI cấu hình hiện không khả dụng trên Gemini API. Vui lòng cập nhật model-id trong application.properties.";
-        }
-        return "Không thể kết nối tới Trợ lý Dược sĩ AI lúc này (lỗi mạng hoặc dịch vụ tạm gián đoạn). Vui lòng thử lại sau.";
     }
 }

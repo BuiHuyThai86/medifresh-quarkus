@@ -208,6 +208,61 @@
                 </div>
             </div>
 
+            <!-- HÀNG 1B: PHÂN TÁCH DOANH THU TIỀN MẶT VS CHUYỂN KHOẢN -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <a href="/admin/revenue?range={range}{#if range == 'custom'}&startDate={startDate}&endDate={endDate}{/if}&paymentMethod={#if paymentMethod == 'cash'}all{#else}cash{/if}"
+                       class="revenue-kpi-card {#if paymentMethod == 'cash'}border-success bg-success-subtle bg-opacity-10{/if}">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <div class="kpi-label text-success mb-1">
+                                    <i class="bi bi-cash-stack me-1"></i>Doanh thu Tiền mặt (COD)
+                                </div>
+                                <div class="kpi-value text-success">{formattedCashRevenue}₫</div>
+                            </div>
+                            <div class="kpi-icon bg-success-subtle text-success">
+                                <i class="bi bi-cash-coin"></i>
+                            </div>
+                        </div>
+                        <div class="progress mb-2" style="height: 8px; border-radius: 99px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: {cashPercent}%;" aria-valuenow="{cashPercent}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="kpi-sub">{cashOrderCount} đơn • Chiếm <strong class="text-success">{cashPercent}%</strong> tổng doanh thu kỳ này</span>
+                            <span class="small text-success fw-semibold" style="font-size: .75rem">
+                                {#if paymentMethod == 'cash'}Đang lọc (Bỏ lọc){#else}Lọc &rarr;{/if}
+                            </span>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="col-md-6">
+                    <a href="/admin/revenue?range={range}{#if range == 'custom'}&startDate={startDate}&endDate={endDate}{/if}&paymentMethod={#if paymentMethod == 'transfer'}all{#else}transfer{/if}"
+                       class="revenue-kpi-card {#if paymentMethod == 'transfer'}border-primary bg-primary-subtle bg-opacity-10{/if}">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <div class="kpi-label text-primary mb-1">
+                                    <i class="bi bi-bank me-1"></i>Doanh thu Chuyển khoản (QR / Bank)
+                                </div>
+                                <div class="kpi-value text-primary">{formattedTransferRevenue}₫</div>
+                            </div>
+                            <div class="kpi-icon bg-primary-subtle text-primary">
+                                <i class="bi bi-qr-code-scan"></i>
+                            </div>
+                        </div>
+                        <div class="progress mb-2" style="height: 8px; border-radius: 99px;">
+                            <div class="progress-bar bg-primary" role="progressbar" style="width: {transferPercent}%;" aria-valuenow="{transferPercent}" aria-valuemin="0" aria-valuemax="100"></div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="kpi-sub">{transferOrderCount} đơn • Chiếm <strong class="text-primary">{transferPercent}%</strong> tổng doanh thu kỳ này</span>
+                            <span class="small text-primary fw-semibold" style="font-size: .75rem">
+                                {#if paymentMethod == 'transfer'}Đang lọc (Bỏ lọc){#else}Lọc &rarr;{/if}
+                            </span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
             <!-- HÀNG 2: THANH CÔNG CỤ LỌC DỮ LIỆU -->
             <div class="content-card p-3 mb-4">
                 <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
@@ -230,6 +285,7 @@
 
                     <!-- Bộ chọn Từ ngày - Đến ngày -->
                     <form action="/admin/revenue" method="GET" class="d-flex align-items-center gap-2 flex-wrap m-0">
+                        <input type="hidden" name="paymentMethod" value="{paymentMethod}">
                         <div class="input-group input-group-sm" style="width: auto;">
                             <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-calendar-event me-1"></i> Từ</span>
                             <input type="date" class="form-control form-control-sm" name="startDate" value="{startDate}" required>
@@ -249,24 +305,42 @@
                     </form>
                 </div>
 
-                <!-- Tóm tắt bộ lọc -->
-                <div class="d-flex flex-wrap align-items-center gap-3 mt-3 pt-3 border-top small text-muted">
-                    <div>
-                        <i class="bi bi-info-circle text-primary me-1"></i>
-                        <span>Đang xem: <strong class="text-dark">
-                            {#if range == 'today'}Hôm nay
-                            {#else if range == '7days'}7 ngày qua
-                            {#else if range == '30days'}30 ngày qua
-                            {#else if range == 'all'}Toàn bộ thời gian
-                            {#else}Từ {startDate} đến {endDate}{/if}
-                        </strong></span>
+                <!-- Tóm tắt bộ lọc & Tab loại thanh toán -->
+                <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mt-3 pt-3 border-top small text-muted">
+                    <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
+                        <div>
+                            <i class="bi bi-info-circle text-primary me-1"></i>
+                            <span>Đang xem: <strong class="text-dark">
+                                {#if range == 'today'}Hôm nay
+                                {#else if range == '7days'}7 ngày qua
+                                {#else if range == '30days'}30 ngày qua
+                                {#else if range == 'all'}Toàn bộ thời gian
+                                {#else}Từ {startDate} đến {endDate}{/if}
+                            </strong></span>
+                        </div>
+                        <div>•</div>
+                        <div>Số đơn khớp: <strong class="text-primary">{filteredOrderCount} đơn</strong></div>
+                        <div>•</div>
+                        <div>Tổng doanh thu khớp: <strong class="text-success fs-6">{formattedFilteredRevenue}₫</strong></div>
+                        <div>•</div>
+                        <div>TB/đơn: <strong class="text-dark">{formattedFilteredAvg}₫</strong></div>
                     </div>
-                    <div>•</div>
-                    <div>Số đơn khớp: <strong class="text-primary">{filteredOrderCount} đơn</strong></div>
-                    <div>•</div>
-                    <div>Tổng doanh thu khớp: <strong class="text-success fs-6">{formattedFilteredRevenue}₫</strong></div>
-                    <div>•</div>
-                    <div>Giá trị trung bình/đơn: <strong class="text-dark">{formattedFilteredAvg}₫</strong></div>
+
+                    <div class="d-flex align-items-center gap-1 flex-wrap">
+                        <span class="fw-bold text-uppercase me-1" style="font-size: .72rem;">Loại thu:</span>
+                        <a href="/admin/revenue?range={range}{#if range == 'custom'}&startDate={startDate}&endDate={endDate}{/if}&paymentMethod=all"
+                           class="btn btn-sm rounded-pill px-2 py-1 fw-semibold {#if paymentMethod == 'all'}btn-dark{#else}btn-outline-secondary border-0 bg-light text-dark{/if}">
+                            Tất cả
+                        </a>
+                        <a href="/admin/revenue?range={range}{#if range == 'custom'}&startDate={startDate}&endDate={endDate}{/if}&paymentMethod=cash"
+                           class="btn btn-sm rounded-pill px-2 py-1 fw-semibold {#if paymentMethod == 'cash'}btn-success{#else}btn-outline-success border-0 bg-success-subtle text-success{/if}">
+                            <i class="bi bi-cash-stack me-1"></i>Tiền mặt
+                        </a>
+                        <a href="/admin/revenue?range={range}{#if range == 'custom'}&startDate={startDate}&endDate={endDate}{/if}&paymentMethod=transfer"
+                           class="btn btn-sm rounded-pill px-2 py-1 fw-semibold {#if paymentMethod == 'transfer'}btn-primary{#else}btn-outline-primary border-0 bg-primary-subtle text-primary{/if}">
+                            <i class="bi bi-qr-code me-1"></i>Chuyển khoản
+                        </a>
+                    </div>
                 </div>
             </div>
 
@@ -301,8 +375,10 @@
                                 <thead class="sticky-top">
                                     <tr>
                                         <th>Ngày</th>
-                                        <th class="text-center">Số đơn</th>
-                                        <th class="text-end">Doanh thu</th>
+                                        <th class="text-center">Đơn</th>
+                                        <th class="text-end">Tiền mặt</th>
+                                        <th class="text-end">Chuyển khoản</th>
+                                        <th class="text-end">Tổng</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -313,18 +389,24 @@
                                                     <span class="fw-semibold text-dark">{stat.date}</span>
                                                 </td>
                                                 <td class="text-center">
-                                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
-                                                        {stat.orderCount} đơn
+                                                    <span class="badge bg-light text-dark border px-2 py-1">
+                                                        {stat.orderCount}
                                                     </span>
                                                 </td>
-                                                <td class="text-end fw-bold text-success">
+                                                <td class="text-end text-success fw-medium">
+                                                    {stat.formattedCashTotal}₫
+                                                </td>
+                                                <td class="text-end text-primary fw-medium">
+                                                    {stat.formattedTransferTotal}₫
+                                                </td>
+                                                <td class="text-end fw-bold text-dark">
                                                     {stat.formattedDailyTotal}₫
                                                 </td>
                                             </tr>
                                         {/for}
                                     {#else}
                                         <tr>
-                                            <td colspan="3" class="text-center text-muted py-4">
+                                            <td colspan="5" class="text-center text-muted py-4">
                                                 <i class="bi bi-inbox fs-3 d-block mb-1 text-secondary"></i>
                                                 Chưa có phát sinh doanh thu trong khoảng thời gian này
                                             </td>
@@ -378,9 +460,15 @@
                                             <div class="text-dark">{order.formattedCompletedDate}</div>
                                         </td>
                                         <td>
-                                            <span class="badge bg-light text-dark border">
-                                                <i class="bi bi-cash-stack text-success me-1"></i> COD (Tiền mặt)
-                                            </span>
+                                            {#if order.bankTransfer}
+                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+                                                    <i class="bi bi-qr-code-scan me-1"></i> Chuyển khoản
+                                                </span>
+                                            {#else}
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                                    <i class="bi bi-cash-stack me-1"></i> Tiền mặt (COD)
+                                                </span>
+                                            {/if}
                                         </td>
                                         <td class="text-end">
                                             <span class="fw-bold text-success fs-6">{order.formattedTotal}₫</span>
@@ -413,44 +501,66 @@
     document.addEventListener("DOMContentLoaded", function () {
         const ctx = document.getElementById('revenueChart').getContext('2d');
         const labels = {#if chartLabelsJson}{chartLabelsJson.raw}{#else}[]{/if};
-        const dataValues = {#if chartDataJson}{chartDataJson.raw}{#else}[]{/if};
-
-        // Tạo gradient màu xanh MediFresh
-        const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-        gradient.addColorStop(0, 'rgba(13, 110, 253, 0.35)');
-        gradient.addColorStop(1, 'rgba(13, 110, 253, 0.02)');
+        const totalValues = {#if chartDataJson}{chartDataJson.raw}{#else}[]{/if};
+        const cashValues = {#if chartCashDataJson}{chartCashDataJson.raw}{#else}[]{/if};
+        const transferValues = {#if chartTransferDataJson}{chartTransferDataJson.raw}{#else}[]{/if};
 
         new Chart(ctx, {
-            type: 'line',
+            type: 'bar',
             data: {
                 labels: labels,
-                datasets: [{
-                    label: 'Doanh thu (VNĐ)',
-                    data: dataValues,
-                    borderColor: '#0d6efd',
-                    backgroundColor: gradient,
-                    borderWidth: 2.5,
-                    fill: true,
-                    tension: 0.35,
-                    pointBackgroundColor: '#0d6efd',
-                    pointBorderColor: '#ffffff',
-                    pointBorderWidth: 2,
-                    pointRadius: 4,
-                    pointHoverRadius: 6
-                }]
+                datasets: [
+                    {
+                        label: 'Tiền mặt (COD)',
+                        data: cashValues,
+                        backgroundColor: 'rgba(25, 135, 84, 0.8)',
+                        borderColor: '#198754',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'Chuyển khoản',
+                        data: transferValues,
+                        backgroundColor: 'rgba(13, 110, 253, 0.8)',
+                        borderColor: '#0d6efd',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    },
+                    {
+                        type: 'line',
+                        label: 'Tổng doanh thu',
+                        data: totalValues,
+                        borderColor: '#475569',
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        borderDash: [4, 4],
+                        tension: 0.3,
+                        pointRadius: 3,
+                        pointBackgroundColor: '#475569'
+                    }
+                ]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
                 plugins: {
                     legend: {
-                        display: false
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            usePointStyle: true,
+                            font: { size: 12 }
+                        }
                     },
                     tooltip: {
                         callbacks: {
                             label: function (context) {
                                 let val = context.parsed.y || 0;
-                                return 'Doanh thu: ' + val.toLocaleString('vi-VN') + '₫';
+                                return context.dataset.label + ': ' + val.toLocaleString('vi-VN') + '₫';
                             }
                         }
                     }

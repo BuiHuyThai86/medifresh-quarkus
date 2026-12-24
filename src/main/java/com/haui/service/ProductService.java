@@ -39,6 +39,18 @@ public class ProductService {
                 .collect(Collectors.toList());
     }
 
+    public List<Product> getInStockAvailableProductsForCustomer() {
+        return productRepository.findAllInStockAvailableForCustomer().stream()
+                .filter(p -> p.isAvailableForSale() && p.quantity != null && p.quantity > 0)
+                .collect(Collectors.toList());
+    }
+
+    public List<Product> searchAvailableInStockByKeywords(List<String> keywords) {
+        return productRepository.searchAvailableInStockByKeywords(keywords).stream()
+                .filter(p -> p.isAvailableForSale() && p.quantity != null && p.quantity > 0)
+                .collect(Collectors.toList());
+    }
+
     public Product getProductById(Integer id) {
         if (id == null) {
             return null;

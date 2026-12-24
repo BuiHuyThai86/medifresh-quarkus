@@ -12,11 +12,24 @@
             <h6 class="fw-bold mb-3 border-bottom pb-2">Thông tin đơn hàng</h6>
             <p class="mb-1"><strong>Mã đơn hàng:</strong> <span class="text-primary fw-bold">#{order.id}</span></p>
             <p class="mb-1"><strong>Tổng tiền:</strong> <span class="text-danger fw-bold">{finalAmount}₫</span></p>
-            <p class="mb-0"><strong>Trạng thái:</strong> <span class="badge bg-warning text-dark">Đang chờ duyệt</span></p>
+            <p class="mb-1">
+                <strong>Trạng thái đơn:</strong>
+                <span id="orderStatusBadge" class="badge {#if order.status == 'COMPLETED'}bg-success text-white{#else if order.status == 'PROCESSING'}bg-info text-dark{#else if order.status == 'CANCELLED'}bg-secondary text-white{#else}bg-warning text-dark{/if}">
+                    {#if order.status == 'COMPLETED'}Hoàn thành{#else if order.status == 'PROCESSING'}Đang xử lý{#else if order.status == 'CANCELLED'}Đã hủy{#else}Đang chờ duyệt{/if}
+                </span>
+            </p>
+            <p class="mb-0">
+                <strong>Thanh toán:</strong>
+                <span id="paymentStatusBadge" class="badge {#if order.paidFlag}bg-success text-white{#else}bg-warning-subtle text-warning-emphasis border border-warning-subtle{/if}">
+                    {#if order.paidFlag}Đã thanh toán{#else}Chưa thanh toán{/if}
+                </span>
+            </p>
         </div>
 
-        {#if paymentMethod == 'QR'}
-            <div class="card border-primary mb-4 shadow-sm text-start">
+        <div id="simulatePaidAlert" class="alert d-none mt-3 mb-3 text-start small" role="alert"></div>
+
+        {#if paymentMethod == 'QR' || order.bankTransfer}
+            <div class="card border-primary mb-4 shadow-sm text-start" id="qrPaymentCard">
                 <div class="card-body text-center py-4 px-3">
                     <h5 class="card-title text-primary fw-bold mb-3">
                         <i class="bi bi-qr-code-scan me-2"></i>Quét mã QR để thanh toán
@@ -30,11 +43,24 @@
                              style="width: 100%; max-width: 260px; height: auto;">
                     </div>
 
-                    <div class="alert alert-warning text-start mx-auto mb-0" style="max-width: 100%;">
+                    <div class="alert alert-warning text-start mx-auto mb-3" style="max-width: 100%;">
                         <div class="mb-1"><strong>Số tiền:</strong> <span class="fw-bold">{finalAmount}₫</span></div>
                         <div class="mb-1"><strong>Nội dung:</strong> <span class="text-danger fw-bold">Thanh toan don hang {order.id}</span></div>
                         <div class="small mt-2 text-muted">* Vui lòng không thay đổi nội dung chuyển khoản để hệ thống duyệt đơn tự động.</div>
                     </div>
+
+                    {#if canSimulatePaid && !order.paidFlag && order.status == 'PENDING'}
+                        <div id="simulatePaidSection" class="pt-2">
+                            <button type="button"
+                                    id="btnSimulatePaid"
+                                    data-order-id="{order.id}"
+                                    class="btn text-white rounded-pill fw-semibold px-4 py-2 shadow-sm"
+                                    style="background-color: #2563EB; border-color: #2563EB;">
+                                <i class="bi bi-check2-circle me-1"></i>[Test] Xác nhận đã chuyển khoản
+                            </button>
+                            <div class="text-muted mt-1" style="font-size: 0.72rem;">Chỉ hiển thị trong môi trường thử nghiệm / ADMIN</div>
+                        </div>
+                    {/if}
                 </div>
             </div>
         {/if}
@@ -52,3 +78,61 @@
     </div>
 </section>
 {/content}
+
+{#scripts}
+<script>
+    (function () {
+        const btn = document.getElementById('btnSimulatePaid');
+        if (!btn) return;
+
+        const alertBox = document.getElementById('simulatePaidAlert');
+        const paymentBadge = document.getElementById('paymentStatusBadge');
+        const simulateSection = document.getElementById('simulatePaidSection');
+        const qrCard = document.getElementById('qrPaymentCard');
+
+        btn.addEventListener('click', async function () {
+            const orderId = btn.getAttribute('data-order-id');
+            if (!orderId) return;
+
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang xác nhận...';
+
+            try {
+                const res = await fetch('/orders/' + orderId + '/simulate-paid', {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json' }
+                });
+                const data = await res.json();
+
+                if (res.ok && data.success) {
+                    if (paymentBadge) {
+                        paymentBadge.className = 'badge bg-success text-white';
+                        paymentBadge.textContent = (data.paymentStatusLabel || 'Đã thanh toán') + (data.paidAt ? ' (' + data.paidAt + ')' : '');
+                    }
+                    if (alertBox) {
+                        alertBox.className = 'alert alert-success mt-3 mb-3 text-start small';
+                        alertBox.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i><strong>' + (data.message || 'Đã xác nhận thanh toán chuyển khoản thành công! Đơn hàng vẫn đang chờ Admin duyệt và giao hàng.') + '</strong>';
+                    }
+                    if (simulateSection) simulateSection.classList.add('d-none');
+                    if (qrCard) qrCard.classList.add('d-none');
+                } else {
+                    if (alertBox) {
+                        alertBox.className = 'alert alert-danger mt-3 mb-3 text-start small';
+                        alertBox.textContent = data.message || 'Không thể xác nhận thanh toán lúc này.';
+                    }
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }
+            } catch (err) {
+                if (alertBox) {
+                    alertBox.className = 'alert alert-danger mt-3 mb-3 text-start small';
+                    alertBox.textContent = 'Có lỗi kết nối, vui lòng thử lại.';
+                }
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        });
+    })();
+</script>
+{/scripts}

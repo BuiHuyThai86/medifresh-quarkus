@@ -1,0 +1,109 @@
+{
+  "id": "medifresh-local-env-001",
+  "name": "MediFresh Local Environment",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "adminUser",
+      "value": "admin",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "adminPass",
+      "value": "123456",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "testUser",
+      "value": "postman_test_user",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "testPass",
+      "value": "Test@123456",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "testEmail",
+      "value": "postman_test_user@medifresh.vn",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "testPhone",
+      "value": "0988777666",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "userCookie",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "adminCookie",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "validProductId",
+      "value": "2",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "expiredProductId",
+      "value": "1",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "createdOrderId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "createdCategoryId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "createdCategorySlug",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "existingUserId",
+      "value": "1",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "adminOrderId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "aiSessionId",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    }
+  ],
+  "_postman_variable_scope": "environment"
+}

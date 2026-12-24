@@ -3,70 +3,70 @@
 {#title}MediFresh - Nhà thuốc online chính hãng{/title}
 
 {#styles}
-<link rel="stylesheet" href="/client/css/index.css?v=2">
+<link rel="stylesheet" href="/client/css/index.css?v=3">
 {/styles}
 
 {#content}
-<!-- BANNER HERO -->
-<section class="container mt-4">
-    <div class="hero-banner-box">
-        <div class="row align-items-center g-4">
-            <div class="col-lg-7 text-white">
-                <div class="hero-pill-badge mb-3">
-                    <i class="bi bi-shield-check"></i>
-                    Thuốc chính hãng 100% - Đội ngũ dược sĩ tư vấn tận tâm
+<!-- BANNER HERO TỐI GIẢN HIỆN ĐẠI -->
+<section class="mf-hero-section">
+    <div class="container">
+        <div class="row align-items-center g-4 g-lg-5">
+            <!-- CỘT TRÁI -->
+            <div class="col-lg-6">
+                <div class="mf-hero-pill mb-3">
+                    <span class="mf-hero-pill-dot" aria-hidden="true"></span>
+                    <span>Dược sĩ trực tuyến · Tư vấn miễn phí</span>
                 </div>
 
-                <h1 class="hero-banner-title mb-3">
-                    Mua thuốc online an toàn,<br/>
-                    <span class="text-warning">giao nhanh trong 2h</span>
+                <h1 class="mf-hero-title mb-3">
+                    Đúng thuốc,<br>
+                    <span class="mf-hero-title-accent">đúng người, đúng<br>lúc</span>
                 </h1>
 
-                <p class="mb-4 text-white-50 fs-6 pe-lg-4" style="line-height: 1.6;">
-                    Tiết kiệm thời gian, bảo vệ sức khỏe cả gia đình. Hơn 5.000 sản phẩm thuốc hạ sốt, vitamin, khoáng chất, thực phẩm chức năng và vật tư y tế luôn sẵn sàng.
+                <p class="mf-hero-desc mb-4">
+                    MediFresh bán thuốc không kê đơn, vitamin và thực phẩm bổ sung chính hãng. Không chắc mình cần gì? Gõ triệu chứng cho trợ lý AI — hệ thống gợi ý nhóm thuốc phù hợp và chỉ rõ lúc nào phải đi khám.
                 </p>
 
-                <div class="d-flex flex-wrap gap-3">
-                    <a href="/category" class="btn btn-light text-primary fw-bold rounded-pill px-4 py-2.5 shadow-sm">
-                        <i class="bi bi-grid-fill me-1"></i>
-                        Khám phá danh mục
-                    </a>
-
-                    <button class="btn btn-outline-light fw-semibold rounded-pill px-4 py-2.5"
-                            data-bs-toggle="modal"
-                            data-bs-target="#consultModal">
-                        <i class="bi bi-chat-dots-fill me-1"></i>
-                        Tư vấn nhanh 24/7
+                <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+                    <button type="button" class="btn mf-btn-ai" data-open-ai-chat="true">
+                        <i class="bi bi-chat-dots"></i>
+                        <span>Hỏi trợ lý AI</span>
                     </button>
+
+                    <a href="#san-pham-noi-bat" class="btn mf-btn-products">
+                        <span>Xem sản phẩm</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+
+                <div class="mf-hero-trust">
+                    <span class="mf-hero-trust-item">
+                        <i class="bi bi-shield-check"></i>
+                        <span>100% thuốc có nguồn gốc</span>
+                    </span>
+                    <span class="mf-hero-trust-item">
+                        <i class="bi bi-clock"></i>
+                        <span>Giao nhanh nội thành</span>
+                    </span>
                 </div>
             </div>
 
-            <div class="col-lg-5 text-white">
-                <div class="bg-white bg-opacity-10 border border-white border-opacity-25 rounded-4 p-4 shadow-lg">
-                    <div class="d-flex align-items-center mb-3">
-                        <div class="bg-white text-primary fw-bolder rounded-3 d-flex align-items-center justify-content-center me-3 shadow-sm"
-                             style="width: 52px; height: 52px; font-size: 0.95rem;">
-                            24/7
-                        </div>
-                        <div>
-                            <div class="fw-bold fs-6">Hỗ trợ sức khỏe tận tình</div>
-                            <div class="text-white-50 small">Nhắn triệu chứng: đau đầu, sốt, đau họng, dạ dày...</div>
-                        </div>
+            <!-- CỘT PHẢI -->
+            <div class="col-lg-6">
+                <div class="mf-hero-visual">
+                    <div class="mf-hero-image-frame">
+                        <img src="/client/img/hero-pharmacy.jpg"
+                             alt="Quầy thuốc hiện đại MediFresh"
+                             class="mf-hero-img">
                     </div>
 
-                    <hr class="border-white border-opacity-25 my-3"/>
-
-                    <div class="small text-white-50 mb-3" style="font-style: italic;">
-                        “Dược sĩ MediFresh luôn sẵn lòng tư vấn hướng dẫn dùng thuốc đúng liều, kiêng kỵ và an toàn nhất cho người bệnh.”
-                    </div>
-
-                    <div class="d-flex align-items-center">
-                        <img src="https://i.pravatar.cc/80?img=32"
-                             class="rounded-circle me-3 border border-white border-2 shadow-sm"
-                             style="width: 44px; height: 44px; object-fit: cover;" alt="Dược sĩ">
+                    <div class="mf-hero-floating-badge">
+                        <div class="mf-floating-icon" aria-hidden="true">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
                         <div>
-                            <div class="text-white fw-bold">Dược sĩ Mai Phương</div>
-                            <div class="text-white-50 small">Trưởng ban Chuyên môn MediFresh</div>
+                            <div class="mf-floating-title">Dược sĩ đã kiểm duyệt</div>
+                            <div class="mf-floating-sub">Từng đơn đều được rà soát</div>
                         </div>
                     </div>
                 </div>
@@ -76,7 +76,7 @@
 </section>
 
 <!-- 3 THẺ TIỆN ÍCH -->
-<section class="container mt-4">
+<section id="cam-ket" class="container mt-4 pt-2">
     <div class="row g-3 g-lg-4">
         <div class="col-12 col-md-4">
             <div class="feature-card">
@@ -129,7 +129,7 @@
 </section>
 
 <!-- SẢN PHẨM NỔI BẬT & THANH LỌC DANH MỤC -->
-<section class="container mt-5">
+<section id="san-pham-noi-bat" class="container mt-5">
     <div class="category-filter-bar mb-3">
         <a href="/?category=all" class="category-filter-btn {#if selectedCategory == 'all' || selectedCategory == null}active{/if}">
             <i class="bi bi-grid-fill"></i> Tất cả

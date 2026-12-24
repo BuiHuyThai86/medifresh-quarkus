@@ -46,6 +46,15 @@ public class Order {
     @Column(name = "payment_method", length = 30)
     public String paymentMethod;
 
+    @Column(name = "payment_status", length = 20)
+    public String paymentStatus = "UNPAID";
+
+    @Column(name = "is_paid")
+    public Boolean isPaid = false;
+
+    @Column(name = "paid_at")
+    public LocalDateTime paidAt;
+
     @Column(name = "note", length = 500)
     public String note;
 
@@ -88,8 +97,19 @@ public class Order {
         return null;
     }
 
+    public boolean isBankTransfer() {
+        if (paymentMethod == null) {
+            return false;
+        }
+        String pm = paymentMethod.trim().toUpperCase();
+        return "BANK_TRANSFER".equals(pm)
+                || "QR".equals(pm)
+                || "VNPAY".equals(pm)
+                || "TRANSFER".equals(pm);
+    }
+
     public String getPaymentMethodLabel() {
-        if ("BANK_TRANSFER".equalsIgnoreCase(paymentMethod)) {
+        if (isBankTransfer()) {
             return "Chuyển khoản";
         }
         return "Tiền mặt / COD";
@@ -117,6 +137,19 @@ public class Order {
         return dt.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
     }
 
+    public boolean isPaidFlag() {
+        return "PAID".equalsIgnoreCase(paymentStatus) || Boolean.TRUE.equals(isPaid);
+    }
+
+    public String getPaymentStatusLabel() {
+        return isPaidFlag() ? "Đã thanh toán" : "Chưa thanh toán";
+    }
+
+    public String getFormattedPaidAt() {
+        if (paidAt == null) return "";
+        return paidAt.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+    }
+
     // ==========================================
     //CẬP NHẬT THỜI GIAN VÀ TRẠNG THÁI
     // ==========================================
@@ -135,6 +168,9 @@ public class Order {
         }
         if (status == null) {
             status = "PENDING";
+        }
+        if (paymentStatus == null || paymentStatus.isBlank()) {
+            paymentStatus = "UNPAID";
         }
     }
 

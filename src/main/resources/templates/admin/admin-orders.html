@@ -323,6 +323,19 @@
                                     {#else}
                                         <span class="order-status-badge">{order.status}</span>
                                     {/if}
+                                    {#if order.paidFlag}
+                                        <div class="mt-1">
+                                            <span class="order-status-badge bg-success text-white border-0" style="font-size:.65rem;">
+                                                <i class="bi bi-check2-circle me-1"></i>Đã thanh toán
+                                            </span>
+                                        </div>
+                                    {#else if order.bankTransfer && order.status != 'CANCELLED'}
+                                        <div class="mt-1">
+                                            <span class="order-status-badge bg-light text-secondary border" style="font-size:.65rem;">
+                                                Chưa TT
+                                            </span>
+                                        </div>
+                                    {/if}
                                 </td>
                                 <td class="text-end">
                                     <div class="d-flex gap-1 justify-content-end">

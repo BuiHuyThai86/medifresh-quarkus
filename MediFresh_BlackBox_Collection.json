@@ -1,0 +1,1780 @@
+{
+  "info": {
+    "_postman_id": "medifresh-blackbox-v21-001",
+    "name": "MediFresh Quarkus - Black-Box E2E Test Suite",
+    "description": "Bộ kiểm thử hộp đen tự động cho medifresh-quarkus (Postman Collection v2.1). Sắp xếp theo luồng: Health/Public -> Auth & RBAC -> Customer E2E (Cart, Checkout VietQR, Cancel) -> Admin E2E (Categories, Products, AI Autofill, Orders State Machine, Users).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01. Health & Public Storefront",
+      "item": [
+        {
+          "name": "GET /health (UptimeRobot)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Body JSON has status UP', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('status', 'UP');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "HEAD /health (UptimeRobot HEAD)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HEAD /health returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "HEAD",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "GET / (Homepage & Extract validProductId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Homepage returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "pm.test('Homepage contains MediFresh and featured section', function () {",
+                  "    pm.expect(html).to.include('MediFresh');",
+                  "    pm.expect(html).to.include('Sản phẩm nổi bật');",
+                  "});",
+                  "const match = html.match(/href=\"\\/product\\/(\\d+)\"/);",
+                  "if (match && match[1]) {",
+                  "    pm.environment.set('validProductId', match[1]);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/"
+          }
+        },
+        {
+          "name": "GET /category (Catalog)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Category page returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Contains unified pharmacy product cards', function () {",
+                  "    const html = pm.response.text();",
+                  "    pm.expect(html).to.include('Khám phá sản phẩm');",
+                  "    pm.expect(html).to.include('pharmacy-product-card');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/category"
+          }
+        },
+        {
+          "name": "GET /product/{validProductId} (Product Detail)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Product detail returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Contains product detail sections', function () {",
+                  "    const html = pm.response.text();",
+                  "    pm.expect(html).to.include('Mô tả sản phẩm');",
+                  "    pm.expect(html).to.include('Cách dùng & Liều lượng');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/product/{{validProductId}}"
+          }
+        },
+        {
+          "name": "GET /api/search/suggest?keyword=vitamin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Search suggest returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('JSON matches SearchSuggestResponseDto structure', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json).to.have.property('keywords').that.is.an('array');",
+                  "    pm.expect(json).to.have.property('categories').that.is.an('array');",
+                  "    pm.expect(json).to.have.property('products').that.is.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/search/suggest?keyword=vitamin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "search",
+                "suggest"
+              ],
+              "query": [
+                {
+                  "key": "keyword",
+                  "value": "vitamin"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/ai/consult (Empty Message -> 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Empty AI message returns 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('JSON indicates validation error', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(false);",
+                  "    pm.expect(json.reply).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"\",\n  \"sessionId\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ai/consult"
+          }
+        },
+        {
+          "name": "POST /api/ai/consult (Valid Symptom Query)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AI consult returns 200 or 503 if quota/key unavailable', function () {",
+                  "    pm.expect([200, 503]).to.include(pm.response.code);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('JSON matches ConsultResponse schema', function () {",
+                  "    pm.expect(json).to.have.property('success').that.is.a('boolean');",
+                  "    pm.expect(json).to.have.property('reply').that.is.a('string');",
+                  "    pm.expect(json).to.have.property('sessionId').that.is.a('string');",
+                  "    pm.expect(json).to.have.property('products').that.is.an('array');",
+                  "});",
+                  "if (json.sessionId) {",
+                  "    pm.environment.set('aiSessionId', json.sessionId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Tôi bị ho và đau họng nhẹ, tư vấn giúp tôi\",\n  \"sessionId\": \"{{aiSessionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/api/ai/consult"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Security Guards & Registration",
+      "item": [
+        {
+          "name": "POST /cart/api/add (Unauthenticated -> 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unauthenticated AJAX cart returns 401', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('Returns redirect /login in JSON', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(false);",
+                  "    pm.expect(json.redirect).to.eql('/login');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "id",
+                  "value": "{{validProductId}}"
+                },
+                {
+                  "key": "quantity",
+                  "value": "1"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/cart/api/add"
+          }
+        },
+        {
+          "name": "GET /admin (Unauthenticated -> 302 Redirect to /login)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Unauthenticated /admin redirects to /login (302)', function () {",
+                  "    pm.expect([302, 303, 401]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 302 || pm.response.code === 303) {",
+                  "    pm.test('Location header points to /login', function () {",
+                  "        pm.expect(pm.response.headers.get('Location')).to.include('/login');",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin"
+          }
+        },
+        {
+          "name": "POST /register/create (Register Fresh Test User)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = Date.now();",
+                  "const suffix = String(ts).slice(-8);",
+                  "pm.environment.set('testUser', 'bb_user_' + suffix);",
+                  "pm.environment.set('testEmail', 'bb_user_' + suffix + '@medifresh.vn');",
+                  "pm.environment.set('testPhone', '09' + suffix);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Register succeeds with 303 redirect to /login?registered=true', function () {",
+                  "    pm.expect([302, 303]).to.include(pm.response.code);",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/login?registered=true');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{testUser}}"
+                },
+                {
+                  "key": "fullName",
+                  "value": "Nguoi Dung BlackBox"
+                },
+                {
+                  "key": "email",
+                  "value": "{{testEmail}}"
+                },
+                {
+                  "key": "phone",
+                  "value": "{{testPhone}}"
+                },
+                {
+                  "key": "address",
+                  "value": "136 Cầu Giấy, Hà Nội"
+                },
+                {
+                  "key": "password",
+                  "value": "{{testPass}}"
+                },
+                {
+                  "key": "confirmPassword",
+                  "value": "{{testPass}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/register/create"
+          }
+        },
+        {
+          "name": "POST /register/create (Duplicate Username -> 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Duplicate registration returns 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Shows Vietnamese duplicate error message', function () {",
+                  "    pm.expect(pm.response.text()).to.include('Tên đăng nhập đã tồn tại');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{testUser}}"
+                },
+                {
+                  "key": "fullName",
+                  "value": "Nguoi Dung Trung"
+                },
+                {
+                  "key": "email",
+                  "value": "dup_{{testEmail}}"
+                },
+                {
+                  "key": "phone",
+                  "value": "0912345678"
+                },
+                {
+                  "key": "address",
+                  "value": "Hà Nội"
+                },
+                {
+                  "key": "password",
+                  "value": "{{testPass}}"
+                },
+                {
+                  "key": "confirmPassword",
+                  "value": "{{testPass}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/register/create"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Customer Flow (Login, Cart, Checkout VietQR, Cancel, RBAC 403)",
+      "item": [
+        {
+          "name": "POST /j_security_check (Login as Test User)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('User login redirects (302/303)', function () {",
+                  "    pm.expect([302, 303]).to.include(pm.response.code);",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(loc).to.not.include('error=true');",
+                  "});",
+                  "let cred = pm.cookies.get('quarkus-credential');",
+                  "if (!cred) {",
+                  "    const setCookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie');",
+                  "    for (const h of setCookies) {",
+                  "        const m = h.value.match(/quarkus-credential=([^;]+)/);",
+                  "        if (m && m[1]) { cred = m[1]; break; }",
+                  "    }",
+                  "}",
+                  "pm.test('Saved quarkus-credential cookie for user', function () {",
+                  "    pm.expect(cred).to.be.a('string').and.not.empty;",
+                  "    pm.environment.set('userCookie', cred);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "j_username",
+                  "value": "{{testUser}}"
+                },
+                {
+                  "key": "j_password",
+                  "value": "{{testPass}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/j_security_check"
+          }
+        },
+        {
+          "name": "GET /profile (Authenticated User)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Profile page returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Profile displays user info', function () {",
+                  "    pm.expect(pm.response.text()).to.include('{{testUser}}');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{userCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/profile"
+          }
+        },
+        {
+          "name": "POST /cart/api/add (Expired Product -> 400 Blocked)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Adding expired product returns 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Returns expired drug error message', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(false);",
+                  "    pm.expect(json.message).to.include('hết hạn sử dụng');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{userCookie}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "id",
+                  "value": "{{expiredProductId}}"
+                },
+                {
+                  "key": "quantity",
+                  "value": "1"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/cart/api/add"
+          }
+        },
+        {
+          "name": "POST /cart/api/add (Valid Product -> 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Adding valid product returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('JSON has success=true and cartCount >= 1', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.cartCount).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{userCookie}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "id",
+                  "value": "{{validProductId}}"
+                },
+                {
+                  "key": "quantity",
+                  "value": "1"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/cart/api/add"
+          }
+        },
+        {
+          "name": "GET /cart (View Cart)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cart page returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Cart displays checkout summary', function () {",
+                  "    pm.expect(pm.response.text()).to.include('Tóm tắt đơn hàng');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{userCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/cart"
+          }
+        },
+        {
+          "name": "POST /cart/update (Update Quantity = 2)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cart update redirects to /cart', function () {",
+                  "    pm.expect([302, 303]).to.include(pm.response.code);",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/cart');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{userCookie}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "id",
+                  "value": "{{validProductId}}"
+                },
+                {
+                  "key": "quantity",
+                  "value": "2"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/cart/update"
+          }
+        },
+        {
+          "name": "POST /checkout (Place Order with VietQR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Checkout returns 200 Order Success page', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "pm.test('Displays success message and VietQR image', function () {",
+                  "    pm.expect(html).to.include('Đặt hàng thành công');",
+                  "    pm.expect(html).to.include('img.vietqr.io');",
+                  "});",
+                  "const m = html.match(/#(\\d+)<\\/span>/) || html.match(/don hang (\\d+)/);",
+                  "if (m && m[1]) {",
+                  "    pm.environment.set('createdOrderId', m[1]);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{userCookie}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "shippingAddress",
+                  "value": "298 Đường Cầu Diễn, Bắc Từ Liêm, Hà Nội"
+                },
+                {
+                  "key": "customerPhone",
+                  "value": "{{testPhone}}"
+                },
+                {
+                  "key": "paymentMethod",
+                  "value": "QR"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/checkout"
+          }
+        },
+        {
+          "name": "GET /orders (Verify Created Order Listed)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('My orders page returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Contains newly created order ID', function () {",
+                  "    const oid = pm.environment.get('createdOrderId');",
+                  "    if (oid) {",
+                  "        pm.expect(pm.response.text()).to.include('#' + oid);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{userCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/orders"
+          }
+        },
+        {
+          "name": "POST /orders/{createdOrderId}/cancel (Customer Self-Cancel PENDING)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cancel own pending order redirects with cancelled=true', function () {",
+                  "    pm.expect([302, 303]).to.include(pm.response.code);",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/orders?cancelled=true');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{userCookie}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "cancelReason",
+                  "value": "Đặt nhầm sản phẩm (Postman Test)"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/orders/{{createdOrderId}}/cancel"
+          }
+        },
+        {
+          "name": "GET /admin (USER Role -> 403 Forbidden)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Normal USER accessing /admin gets 403 Forbidden', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test('Error page shows access denied message', function () {",
+                  "    pm.expect(pm.response.text()).to.include('Không có quyền truy cập');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{userCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin"
+          }
+        },
+        {
+          "name": "POST /logout (Logout Test User)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Logout redirects to /login (303)', function () {",
+                  "    pm.expect([302, 303]).to.include(pm.response.code);",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/login');",
+                  "});",
+                  "pm.environment.set('userCookie', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{userCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Admin Flow (Categories, Products, AI Autofill, Orders State Machine, Users)",
+      "item": [
+        {
+          "name": "POST /j_security_check (Login as ADMIN)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin login redirects cleanly (302/303)', function () {",
+                  "    pm.expect([302, 303]).to.include(pm.response.code);",
+                  "    const loc = pm.response.headers.get('Location') || '';",
+                  "    pm.expect(loc).to.not.include('error=true');",
+                  "});",
+                  "let cred = pm.cookies.get('quarkus-credential');",
+                  "if (!cred) {",
+                  "    const setCookies = pm.response.headers.all().filter(h => h.key.toLowerCase() === 'set-cookie');",
+                  "    for (const h of setCookies) {",
+                  "        const m = h.value.match(/quarkus-credential=([^;]+)/);",
+                  "        if (m && m[1]) { cred = m[1]; break; }",
+                  "    }",
+                  "}",
+                  "pm.test('Saved quarkus-credential cookie for ADMIN', function () {",
+                  "    pm.expect(cred).to.be.a('string').and.not.empty;",
+                  "    pm.environment.set('adminCookie', cred);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "j_username",
+                  "value": "{{adminUser}}"
+                },
+                {
+                  "key": "j_password",
+                  "value": "{{adminPass}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/j_security_check"
+          }
+        },
+        {
+          "name": "GET /admin (Admin Dashboard)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin dashboard returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Contains Dashboard metrics', function () {",
+                  "    pm.expect(pm.response.text()).to.include('Dashboard');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin"
+          }
+        },
+        {
+          "name": "GET /admin/revenue (Revenue Report)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin revenue page returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Contains Doanh thu heading', function () {",
+                  "    pm.expect(pm.response.text()).to.include('Doanh thu');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/revenue"
+          }
+        },
+        {
+          "name": "GET /admin/categories (List Categories)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin categories returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Contains Quản lý Danh mục', function () {",
+                  "    pm.expect(pm.response.text()).to.include('Quản lý Danh mục');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/categories"
+          }
+        },
+        {
+          "name": "POST /admin/categories/save (Create Category JSON)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = String(Date.now()).slice(-6);",
+                  "pm.environment.set('createdCategorySlug', 'danh-muc-test-' + ts);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Create category returns 200 JSON', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Category created with id and slug', function () {",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.id).to.be.a('number');",
+                  "    pm.environment.set('createdCategoryId', String(json.id));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "name",
+                  "value": "Danh mục Test {{createdCategorySlug}}"
+                },
+                {
+                  "key": "slug",
+                  "value": "{{createdCategorySlug}}"
+                },
+                {
+                  "key": "description",
+                  "value": "Danh mục tạo tự động từ Postman"
+                },
+                {
+                  "key": "icon",
+                  "value": "bi-capsule"
+                },
+                {
+                  "key": "displayOrder",
+                  "value": "99"
+                },
+                {
+                  "key": "isActive",
+                  "value": "true"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/categories/save"
+          }
+        },
+        {
+          "name": "POST /admin/categories/1/delete (Category In Use -> 400 Blocked)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Deleting non-empty category returns 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Error message explains category has products', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(false);",
+                  "    pm.expect(json.error).to.include('Không thể xóa danh mục đang có');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/categories/1/delete"
+          }
+        },
+        {
+          "name": "POST /admin/categories/{createdCategoryId}/delete (Cleanup Empty Category)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Deleting empty category returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('JSON success=true', function () {",
+                  "    pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/categories/{{createdCategoryId}}/delete"
+          }
+        },
+        {
+          "name": "GET /admin/products (List Products)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin products returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Contains product management table', function () {",
+                  "    pm.expect(pm.response.text()).to.include('Thêm sản phẩm mới');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/products"
+          }
+        },
+        {
+          "name": "POST /admin/api/products/ai-autofill (AI Product Autofill)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AI autofill returns 200 or 503 if quota/key unavailable', function () {",
+                  "    pm.expect([200, 503]).to.include(pm.response.code);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Response follows AutofillResponse schema', function () {",
+                  "    pm.expect(json).to.have.property('success').that.is.a('boolean');",
+                  "    pm.expect(json).to.have.property('message').that.is.a('string');",
+                  "    if (pm.response.code === 200) {",
+                  "        pm.expect(json.data).to.include.all.keys('dosageForm', 'registrationNumber', 'usesAndEffects', 'dosageAndUsage', 'precautions', 'storageAndExpiry');",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productName\": \"Panadol Extra\",\n  \"referenceText\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/admin/api/products/ai-autofill"
+          }
+        },
+        {
+          "name": "POST /admin/products/save (Create Product Multipart)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Save product redirects to /admin/products?success=saved', function () {",
+                  "    pm.expect([302, 303]).to.include(pm.response.code);",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/admin/products?success=saved');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "name",
+                  "value": "Thuốc Test BlackBox {{$timestamp}}",
+                  "type": "text"
+                },
+                {
+                  "key": "categoryId",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "price",
+                  "value": "80000",
+                  "type": "text"
+                },
+                {
+                  "key": "originalPrice",
+                  "value": "100000",
+                  "type": "text"
+                },
+                {
+                  "key": "discountPercent",
+                  "value": "20",
+                  "type": "text"
+                },
+                {
+                  "key": "originCountry",
+                  "value": "Việt Nam",
+                  "type": "text"
+                },
+                {
+                  "key": "packagingSpec",
+                  "value": "Hộp 20 Viên",
+                  "type": "text"
+                },
+                {
+                  "key": "quantity",
+                  "value": "50",
+                  "type": "text"
+                },
+                {
+                  "key": "expireDate",
+                  "value": "2028-12-31",
+                  "type": "text"
+                },
+                {
+                  "key": "shortDesc",
+                  "value": "Mô tả ngắn kiểm thử hộp đen",
+                  "type": "text"
+                },
+                {
+                  "key": "detailDesc",
+                  "value": "Mô tả chi tiết kiểm thử hộp đen",
+                  "type": "text"
+                },
+                {
+                  "key": "dosageForm",
+                  "value": "Viên nén",
+                  "type": "text"
+                },
+                {
+                  "key": "isNew",
+                  "value": "true",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/products/save"
+          }
+        },
+        {
+          "name": "GET /admin/orders (List Orders & Extract User ID)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin orders returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const html = pm.response.text();",
+                  "pm.test('Contains Danh sách đơn hàng', function () {",
+                  "    pm.expect(html).to.include('Danh sách đơn hàng');",
+                  "});",
+                  "const selectMatch = html.match(/id=\"createOrderUserSelect\"[\\s\\S]*?<option value=\"(\\d+)\"/);",
+                  "if (selectMatch && selectMatch[1]) {",
+                  "    pm.environment.set('existingUserId', selectMatch[1]);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/orders"
+          }
+        },
+        {
+          "name": "POST /admin/orders/create (Create Manual Order JSON)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Create manual order returns 200 JSON', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Returns orderId and success=true', function () {",
+                  "    pm.expect(json.success).to.eql(true);",
+                  "    pm.expect(json.orderId).to.be.a('number');",
+                  "    pm.environment.set('adminOrderId', String(json.orderId));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "userId",
+                  "value": "{{existingUserId}}"
+                },
+                {
+                  "key": "productIds",
+                  "value": "{{validProductId}}"
+                },
+                {
+                  "key": "quantities",
+                  "value": "1"
+                },
+                {
+                  "key": "status",
+                  "value": "PENDING"
+                },
+                {
+                  "key": "customerPhone",
+                  "value": "0988111222"
+                },
+                {
+                  "key": "shippingAddress",
+                  "value": "136 Cầu Giấy, Hà Nội"
+                },
+                {
+                  "key": "paymentMethod",
+                  "value": "COD"
+                },
+                {
+                  "key": "note",
+                  "value": "Đơn tạo tự động bởi Postman"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/orders/create"
+          }
+        },
+        {
+          "name": "POST /admin/orders/{adminOrderId}/status (PENDING -> COMPLETED Invalid -> 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Skipping PROCESSING (PENDING -> COMPLETED) returns 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Error indicates invalid transition', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(false);",
+                  "    pm.expect(json.error).to.include('không hợp lệ');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "status",
+                  "value": "COMPLETED"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/orders/{{adminOrderId}}/status"
+          }
+        },
+        {
+          "name": "POST /admin/orders/{adminOrderId}/status (PENDING -> PROCESSING -> 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Valid transition PENDING -> PROCESSING returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('JSON success=true', function () {",
+                  "    pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "status",
+                  "value": "PROCESSING"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/orders/{{adminOrderId}}/status"
+          }
+        },
+        {
+          "name": "POST /admin/orders/{adminOrderId}/status (PROCESSING -> PENDING Backward -> 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Backward transition PROCESSING -> PENDING returns 400', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Error explains no backward transition', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(false);",
+                  "    pm.expect(json.error).to.include('chuyển lùi');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "status",
+                  "value": "PENDING"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/orders/{{adminOrderId}}/status"
+          }
+        },
+        {
+          "name": "POST /admin/orders/{adminOrderId}/status (PROCESSING -> COMPLETED -> 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Valid transition PROCESSING -> COMPLETED returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('JSON success=true', function () {",
+                  "    pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "status",
+                  "value": "COMPLETED"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/orders/{{adminOrderId}}/status"
+          }
+        },
+        {
+          "name": "POST /admin/orders/{adminOrderId}/status (COMPLETED -> CANCELLED Locked -> 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Finalized order cannot change status (400)', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Error says order is finalized', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.eql(false);",
+                  "    pm.expect(json.error).to.include('Đơn hàng đã chốt, không thể thay đổi trạng thái');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "status",
+                  "value": "CANCELLED"
+                },
+                {
+                  "key": "cancelReason",
+                  "value": "Thử hủy đơn đã hoàn thành"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/orders/{{adminOrderId}}/status"
+          }
+        },
+        {
+          "name": "GET /admin/orders/{adminOrderId} (Order Detail)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Order detail returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Order detail displays order ID and payment method', function () {",
+                  "    const html = pm.response.text();",
+                  "    pm.expect(html).to.include('#' + pm.environment.get('adminOrderId'));",
+                  "    pm.expect(html).to.include('Tiền mặt / COD');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/orders/{{adminOrderId}}"
+          }
+        },
+        {
+          "name": "GET /admin/users (List Users)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin users returns 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Contains testUser registered earlier', function () {",
+                  "    pm.expect(pm.response.text()).to.include(pm.environment.get('testUser'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/users"
+          }
+        },
+        {
+          "name": "POST /logout (Logout ADMIN)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin logout redirects to /login', function () {",
+                  "    pm.expect([302, 303]).to.include(pm.response.code);",
+                  "    pm.expect(pm.response.headers.get('Location')).to.include('/login');",
+                  "});",
+                  "pm.environment.set('adminCookie', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "quarkus-credential={{adminCookie}}"
+              }
+            ],
+            "url": "{{baseUrl}}/logout"
+          }
+        }
+      ]
+    }
+  ]
+}

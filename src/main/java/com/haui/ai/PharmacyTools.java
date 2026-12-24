@@ -102,11 +102,14 @@ public class PharmacyTools {
         return "Chi tiết sản phẩm tại MediFresh:\n"
                 + "- ID: " + p.id + "\n"
                 + "- Tên thuốc: " + p.name + "\n"
-                + "- Giá bán: " + p.getFormattedPrice() + "₫ / Hộp\n"
+                + "- Giá bán: " + p.getFormattedPrice() + "₫ / " + p.getDisplayUnit() + "\n"
                 + "- Tình trạng: " + status + "\n"
                 + "- Danh mục: " + p.getCategoryName() + "\n"
                 + "- Hạn dùng: " + p.getFormattedExpireDate() + "\n"
                 + "- Mô tả ngắn: " + (p.shortDesc != null ? p.shortDesc : "Đang cập nhật") + "\n"
+                + "- Công dụng: " + p.getDisplayUsesAndEffects() + "\n"
+                + "- Liều dùng & cách dùng: " + p.getDisplayDosageAndUsage() + "\n"
+                + "- Lưu ý an toàn: " + p.getDisplayPrecautions() + "\n"
                 + "- Thông tin chi tiết: " + (p.detailDesc != null && !p.detailDesc.isBlank() ? p.detailDesc : "Đọc kỹ hướng dẫn sử dụng kèm theo hộp thuốc.") + "\n"
                 + "- Link sản phẩm: /product/" + p.id;
     }
@@ -130,6 +133,8 @@ public class PharmacyTools {
     private String buildSearchableText(Product p) {
         String combined = (p.name != null ? p.name : "") + " "
                 + (p.shortDesc != null ? p.shortDesc : "") + " "
+                + (p.usesAndEffects != null ? p.usesAndEffects : "") + " "
+                + (p.dosageAndUsage != null ? p.dosageAndUsage : "") + " "
                 + (p.detailDesc != null ? p.detailDesc : "") + " "
                 + p.getCategoryName();
         return removeAccents(combined.toLowerCase());

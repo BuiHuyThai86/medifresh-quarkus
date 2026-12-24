@@ -82,6 +82,129 @@ public class OrderService {
         return orderRepository.findAllCompletedDesc();
     }
 
+    public static class RevenueBreakdown {
+        public final String period;
+        public final double cashRevenue;
+        public final long cashOrderCount;
+        public final int cashPercent;
+        public final double transferRevenue;
+        public final long transferOrderCount;
+        public final int transferPercent;
+        public final double totalRevenue;
+        public final long totalOrderCount;
+
+        public RevenueBreakdown(
+                String period,
+                double cashRevenue,
+                long cashOrderCount,
+                double transferRevenue,
+                long transferOrderCount
+        ) {
+            this.period = period != null ? period : "all";
+            this.cashRevenue = cashRevenue;
+            this.cashOrderCount = cashOrderCount;
+            this.transferRevenue = transferRevenue;
+            this.transferOrderCount = transferOrderCount;
+            this.totalRevenue = cashRevenue + transferRevenue;
+            this.totalOrderCount = cashOrderCount + transferOrderCount;
+            if (this.totalRevenue > 0) {
+                this.cashPercent = (int) Math.round((cashRevenue / this.totalRevenue) * 100.0);
+                this.transferPercent = 100 - this.cashPercent;
+            } else {
+                this.cashPercent = 0;
+                this.transferPercent = 0;
+            }
+        }
+    }
+
+    public double getCompletedCashRevenue(LocalDateTime start, LocalDateTime end) {
+        return orderRepository.sumCompletedCashRevenue(start, end);
+    }
+
+    public double getCompletedTransferRevenue(LocalDateTime start, LocalDateTime end) {
+        return orderRepository.sumCompletedTransferRevenue(start, end);
+    }
+
+    public double getCompletedTotalRevenue(LocalDateTime start, LocalDateTime end) {
+        return orderRepository.sumCompletedRevenue(start, end);
+    }
+
+    public RevenueBreakdown getRevenueBreakdown(String period) {
+        String activePeriod = (period != null) ? period.trim().toLowerCase() : "all";
+        java.time.LocalDate today = java.time.LocalDate.now();
+        LocalDateTime start = null;
+        LocalDateTime end = null;
+
+        if ("today".equals(activePeriod)) {
+            start = today.atStartOfDay();
+            end = today.atTime(23, 59, 59, 999999999);
+        } else if ("month".equals(activePeriod)) {
+            start = today.withDayOfMonth(1).atStartOfDay();
+            end = today.atTime(23, 59, 59, 999999999);
+        } else {
+            activePeriod = "all";
+        }
+
+        double cashRevenue = orderRepository.sumCompletedCashRevenue(start, end);
+        long cashCount = orderRepository.countCompletedCashOrders(start, end);
+        double transferRevenue = orderRepository.sumCompletedTransferRevenue(start, end);
+        long transferCount = orderRepository.countCompletedTransferOrders(start, end);
+
+        return new RevenueBreakdown(activePeriod, cashRevenue, cashCount, transferRevenue, transferCount);
+    }
+
+    public static RevenueBreakdown calculateRevenueBreakdown(
+            List<Order> orders,
+            LocalDateTime start,
+            LocalDateTime end,
+            String period
+    ) {
+        double cashRevenue = 0.0;
+        long cashCount = 0;
+        double transferRevenue = 0.0;
+        long transferCount = 0;
+
+        if (orders != null) {
+            for (Order o : orders) {
+                if (o == null || o.status == null) {
+                    continue;
+                }
+                String normalizedStatus = o.status.trim().toUpperCase();
+                if ("CANCELLED".equals(normalizedStatus)) {
+                    continue;
+                }
+
+                boolean isTransfer = o.isBankTransfer();
+                boolean isCompleted = "COMPLETED".equals(normalizedStatus);
+                boolean isPaidTransfer = isTransfer && o.isPaidFlag();
+
+                if (!isCompleted && !isPaidTransfer) {
+                    continue;
+                }
+
+                LocalDateTime dt = (o.paidAt != null) ? o.paidAt
+                        : ((o.updatedAt != null) ? o.updatedAt
+                        : ((o.updatedDate != null) ? o.updatedDate : o.createdDate));
+                if (start != null && (dt == null || dt.isBefore(start))) {
+                    continue;
+                }
+                if (end != null && (dt == null || dt.isAfter(end))) {
+                    continue;
+                }
+                double amount = (o.totalPrice != null) ? o.totalPrice : 0.0;
+                if (isTransfer) {
+                    transferRevenue += amount;
+                    transferCount++;
+                } else {
+                    cashRevenue += amount;
+                    cashCount++;
+                }
+            }
+        }
+
+        return new RevenueBreakdown(period, cashRevenue, cashCount, transferRevenue, transferCount);
+    }
+
     public List<Order> getOrdersByUserId(Integer userId) {
         if (userId == null) {
             return List.of();
@@ -338,6 +461,67 @@ public class OrderService {
         return updateOrderStatus(id, "CANCELLED", cancelReason);
     }
 
+    public enum SimulatePaidOutcome {
+        SUCCESS, NOT_FOUND, FORBIDDEN, NOT_BANK_TRANSFER, INVALID_STATUS
+    }
+
+    public static class SimulatePaidResult {
+        public final SimulatePaidOutcome outcome;
+        public final String message;
+        public final String paidAt;
+
+        public SimulatePaidResult(SimulatePaidOutcome outcome, String message, String paidAt) {
+            this.outcome = outcome;
+            this.message = message;
+            this.paidAt = paidAt;
+        }
+
+        public boolean isSuccess() {
+            return outcome == SimulatePaidOutcome.SUCCESS;
+        }
+    }
+
+    @Transactional
+    public SimulatePaidResult simulateBankTransferPaid(Long orderId, Integer currentUserId, boolean isAdmin) {
+        if (orderId == null) {
+            return new SimulatePaidResult(SimulatePaidOutcome.NOT_FOUND, "Mã đơn hàng không hợp lệ", null);
+        }
+        Order order = orderRepository.findById(orderId);
+        if (order == null) {
+            return new SimulatePaidResult(SimulatePaidOutcome.NOT_FOUND, "Không tìm thấy đơn hàng #" + orderId, null);
+        }
+
+        if (!isAdmin && (currentUserId == null || !currentUserId.equals(order.userId))) {
+            return new SimulatePaidResult(SimulatePaidOutcome.FORBIDDEN, "Bạn không có quyền xác nhận thanh toán cho đơn hàng này", null);
+        }
+
+        if (!order.isBankTransfer()) {
+            return new SimulatePaidResult(SimulatePaidOutcome.NOT_BANK_TRANSFER, "Chỉ hỗ trợ giả lập cho đơn hàng thanh toán bằng Chuyển khoản", null);
+        }
+
+        if (order.isPaidFlag()) {
+            return new SimulatePaidResult(SimulatePaidOutcome.INVALID_STATUS, "Đơn hàng đã được thanh toán trước đó", order.getFormattedPaidAt());
+        }
+
+        if ("CANCELLED".equalsIgnoreCase(order.status)) {
+            return new SimulatePaidResult(SimulatePaidOutcome.INVALID_STATUS, "Không thể xác nhận thanh toán cho đơn hàng đã hủy", null);
+        }
+
+        // Chỉ cập nhật trạng thái thanh toán (paymentStatus = PAID), GIỮ NGUYÊN trạng thái xử lý đơn (PENDING / PROCESSING)
+        LocalDateTime now = LocalDateTime.now();
+        order.paymentStatus = "PAID";
+        order.isPaid = true;
+        order.paidAt = now;
+        order.updatedAt = now;
+        order.updatedDate = now;
+
+        return new SimulatePaidResult(
+                SimulatePaidOutcome.SUCCESS,
+                "Đã xác nhận thanh toán chuyển khoản thành công!",
+                order.getFormattedPaidAt()
+        );
+    }
+
     private void restoreStockForOrder(Long orderId) {
         if (orderId == null) return;
         List<OrderProduct> items = orderProductRepository.findByOrderId(orderId);
@@ -384,6 +568,11 @@ public class OrderService {
 
     @Transactional
     public CheckoutResult placeOrder(User user, String shippingAddress, String customerPhone) {
+        return placeOrder(user, shippingAddress, customerPhone, "COD");
+    }
+
+    @Transactional
+    public CheckoutResult placeOrder(User user, String shippingAddress, String customerPhone, String paymentMethod) {
         Cart cart = cartRepository.findByUserId(user.id);
         if (cart == null || cart.cartProducts == null || cart.cartProducts.isEmpty()) {
             return CheckoutResult.error("Giỏ hàng trống");
@@ -407,9 +596,19 @@ public class OrderService {
             return CheckoutResult.error("Giỏ hàng trống");
         }
 
+        String normalizedPayment = "COD";
+        if ("QR".equalsIgnoreCase(paymentMethod)) {
+            normalizedPayment = "QR";
+        } else if ("BANK_TRANSFER".equalsIgnoreCase(paymentMethod)) {
+            normalizedPayment = "BANK_TRANSFER";
+        }
+
         Order order = new Order();
         order.userId = managedUser.id;
         order.status = "PENDING";
+        order.customerPhone = managedUser.phone;
+        order.shippingAddress = managedUser.address;
+        order.paymentMethod = normalizedPayment;
         order.totalPrice = 0.0;
         order.totalProduct = 0;
         orderRepository.persist(order);

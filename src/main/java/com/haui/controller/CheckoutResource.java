@@ -19,6 +19,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.RestForm;
 
@@ -50,6 +51,9 @@ public class CheckoutResource {
     @Inject
     @Location("client/order-success.html")
     Template orderSuccessTemplate;
+
+    @ConfigProperty(name = "app.payment.simulate-paid-enabled", defaultValue = "false")
+    boolean simulatePaidEnabled;
 
     @GET
     @Produces(MediaType.TEXT_HTML)
@@ -121,7 +125,7 @@ public class CheckoutResource {
                 return Response.seeOther(URI.create("/cart")).build();
             }
 
-            OrderService.CheckoutResult result = orderService.placeOrder(user, shippingAddress, customerPhone);
+            OrderService.CheckoutResult result = orderService.placeOrder(user, shippingAddress, customerPhone, paymentMethod);
             if (!result.isSuccess()) {
                 return renderCheckoutError(user, cart, result.errorMessage);
             }
@@ -130,12 +134,15 @@ public class CheckoutResource {
             LOG.infof("Order created successfully: #%d", order.id);
             long finalAmount = Math.round(order.totalPrice);
 
+            boolean canSimulatePaid = simulatePaidEnabled || identity.hasRole("ADMIN");
+
             return Response.ok(orderSuccessTemplate
                     .data("order", order)
                     .data("successMessage", "Đặt hàng thành công!")
                     .data("user", user)
                     .data("cartCount", 0)
                     .data("paymentMethod", paymentMethod)
+                    .data("canSimulatePaid", canSimulatePaid)
                     .data("finalAmount", finalAmount)
                     .data("identity", identity)
                     .data("activeNav", "orders")).build();
